@@ -9,8 +9,9 @@
 /// @use '<%= importName %>/styles' as *;
 /// ```
 ///
-/// `ng-package.json` maps this directory into the library's build output, so
-/// the import resolves through `dist/` exactly like the TypeScript does.
+/// The library's `build` target in `angular.json` maps this directory into its
+/// output, so the import resolves through `dist/` exactly like the TypeScript
+/// does.
 
 @layer tokens {
   // The default palette, unqualified, so a document that never sets

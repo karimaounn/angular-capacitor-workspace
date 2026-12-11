@@ -1,4 +1,6 @@
 import { strings } from '@angular-devkit/core';
+import { latestVersions } from '@schematics/angular/utility/latest-versions';
+import * as semver from 'semver';
 import {
   apply,
   applyTemplates,
@@ -41,8 +43,8 @@ export interface UiLibOptions {
  * The design-system library: wiring and token architecture, not components.
  *
  * What ships is the machinery — the SCSS layering, the Storybook setup,
- * browser-mode component tests, the contrast checker, and the
- * `ng-package.json` asset mapping that lets an app consume the styles the same
+ * browser-mode component tests, the contrast checker, and the asset mapping
+ * on the library's build target that lets an app consume the styles the same
  * way it consumes the code.
  *
  * The tokens are declared for every palette in light and dark, keyed off two
@@ -154,26 +156,68 @@ export * from './config/palettes';
   };
 }
 
+/** The first `@angular/build` with the `library` builder. */
+const LIBRARY_BUILDER_SINCE = '22.3.0';
+
 /**
  * Maps the SCSS sources into the library's build output, at `styles/`.
  *
- * ng-packagr compiles TypeScript and bundles component styles, but a
+ * The library builder compiles TypeScript and bundles component styles, but a
  * consumer's global stylesheet needs the *sources* — an application's
  * `styles.scss` does `@use '<lib>/styles'` and compiles the tokens into its own
  * bundle. Without this, `dist/<lib>` has no .scss in it at all and the import
  * fails at build time with a path that looks correct.
  *
  * The `output` is what makes that import the one written in the documentation.
- * A bare `'./src/styles'` copies the directory at its *source* path, so the
- * sheet lands at `dist/<lib>/src/styles/` and every consumer has to write
+ * Copying the directory without one lands the sheet at its source path,
+ * `dist/<lib>/src/styles/`, and every consumer has to write
  * `@use '<lib>/src/styles'` — leaking the library's internal layout into every
  * application, and into every README that gets it wrong.
+ *
+ * The mapping lives on the `build` target in `angular.json`, as
+ * `@angular/build:library` reads it, and its `input` is relative to the
+ * workspace. Before Angular 22.3 the library schematic wrote an ng-packagr
+ * build with an `ng-package.json` beside it; the dependency floor on
+ * `@schematics/angular` means this only ever sees the builder.
+ *
+ * The builder itself arrived in `@angular/build` 22.3.0, and Angular's library
+ * schematic leaves an existing `@angular/build` range alone. A workspace
+ * generated on 22.1 or 22.2 that adds a design system later would keep a
+ * lockfile without the builder and fail its first library build, so a range
+ * that permits anything older is raised to the one Angular writes.
  */
 function packageAssets(name: string, root: string): Rule {
   return (tree: Tree) => {
-    updateJson(tree, `/${root}/ng-package.json`, (file) => {
-      file.mustGet(['lib'], `the ng-package "lib" block for "${name}"`);
-      file.modify(['assets'], [{ glob: '**/*.scss', input: './src/styles', output: './styles' }]);
+    updateJson(tree, '/package.json', (file) => {
+      for (const block of ['devDependencies', 'dependencies']) {
+        const range = file.get([block, '@angular/build']);
+        if (typeof range !== 'string') continue;
+        const lowest = semver.minVersion(range);
+        if (lowest === null || semver.lt(lowest, LIBRARY_BUILDER_SINCE)) {
+          file.modify([block, '@angular/build'], latestVersions.AngularBuild);
+        }
+      }
+    });
+
+    updateJson(tree, ANGULAR_JSON, (file) => {
+      const build = ['projects', name, 'architect', 'build'];
+      const builder = file.mustGet(
+        [...build, 'builder'],
+        `the "build" target for library "${name}", which the Angular library ` +
+          `schematic should have created`,
+      );
+      if (builder !== '@angular/build:library') {
+        throw new SchematicsException(
+          `Expected library "${name}" to build with @angular/build:library, ` +
+            `but its build target uses ${String(builder)}. ` +
+            `@schematics/angular 22.3 and later write that builder; check which ` +
+            `version ran.`,
+        );
+      }
+      file.modify(
+        [...build, 'options', 'assets'],
+        [{ glob: '**/*.scss', input: `${root}/src/styles`, output: 'styles' }],
+      );
     });
   };
 }

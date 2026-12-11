@@ -86,6 +86,23 @@ export const POLICY: Policy = {
       // The import is the independent witness, not the dependency entry.
       unlessUsing: ['animations'],
     },
+    {
+      packages: ['ng-packagr'],
+      reason:
+        'Deprecated since 22.3.0 (2026-12-10) in favour of the Angular CLI ' +
+        "library builder, @angular/build:library, which Angular's library " +
+        'schematic writes from @schematics/angular 22.3.1 on, and so the design ' +
+        'system this generator creates. Only the old ng-packagr builders load it; ' +
+        '@angular/build peers it as OPTIONAL. Not a security remedy: the ladder ' +
+        'is the only rung that reaches workspaces that already exist, once ' +
+        "Angular's `use-library-builder` migration has moved their libraries " +
+        'off it (that migration removes it too, but only when it ran).',
+      // The builders are the witness, as for build-angular: a workspace
+      // generated before 22.11 builds its design system with ng-packagr until
+      // someone migrates it, and `doctor --fix` must not pull the package out
+      // from under that build.
+      unlessUsing: ['@angular/build:ng-packagr', '@angular-devkit/build-angular:ng-packagr'],
+    },
   ],
 
   /**

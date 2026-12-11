@@ -163,10 +163,17 @@ export const VERSIONS = {
   // absent too. Both were required peers of the webpack framework only.
 
   // ── Capacitor ───────────────────────────────────────────────────────────
-  '@capacitor/core': { range: '^8.5.2' },
-  '@capacitor/cli': { range: '^8.5.2' },
-  '@capacitor/android': { range: '^8.5.2' },
-  '@capacitor/ios': { range: '^8.5.2' },
+  // The four move together, and stay on 8.x: Capacitor 9 (2026-11-30) is a
+  // major this generator has not adopted yet.
+  '@capacitor/core': { range: '^8.7.1', constraint: 'Kept in step with @capacitor/cli.' },
+  '@capacitor/cli': {
+    range: '^8.7.1',
+    constraint:
+      '8.7.1 is the first 8.x on tar 8. Everything before it depends on tar ' +
+      '^7.5.3, and from 2026-12-02 every tar below 8 had high advisories against it.',
+  },
+  '@capacitor/android': { range: '^8.7.1', constraint: 'Kept in step with @capacitor/cli.' },
+  '@capacitor/ios': { range: '^8.7.1', constraint: 'Kept in step with @capacitor/cli.' },
 
   // ── OpenAPI codegen ─────────────────────────────────────────────────────
   orval: { range: '^8.34.0' },

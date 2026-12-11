@@ -60,18 +60,18 @@ ng generate @angular-capacitor-workspace/cli:auth
 ng generate @angular-capacitor-workspace/cli:packages cdk
 ```
 
-| Schematic   | Emits                                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| `workspace` | tsconfig paths, Playwright base, house rules, README, CI workflow                                        |
-| `app`       | a client-rendered app at `projects/<name>/web`, a starter shell, room for a `mobile/` sibling            |
-| `marketing` | a prerendered static site with per-page SEO tags, a 404 page and postbuild checks                        |
-| `ui-lib`    | ng-packagr, Storybook (Vite), browser-mode Vitest, SCSS layering, palettes in light and dark, contrast   |
-| `theming`   | `ThemeService`, a colour-scheme and palette toggle in every app's header, applied before the first paint |
-| `mobile`    | a Capacitor sibling registered as its own npm workspace member                                           |
-| `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                         |
-| `i18n`      | runtime translation in the design system, catalogs per app, one prerendered build per locale per site    |
-| `auth`      | sign-in screens, a session, route guards and an HTTP interceptor in every app, with Amazon Cognito       |
-| `packages`  | curated packages — the CDK, Angular Aria, a service worker — at ranges resolved against the Angular line |
+| Schematic   | Emits                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `workspace` | tsconfig paths, Playwright base, house rules, README, CI workflow                                                    |
+| `app`       | a client-rendered app at `projects/<name>/web`, a starter shell, room for a `mobile/` sibling                        |
+| `marketing` | a prerendered static site with per-page SEO tags, a 404 page and postbuild checks                                    |
+| `ui-lib`    | `@angular/build:library`, Storybook (Vite), browser-mode Vitest, SCSS layering, palettes in light and dark, contrast |
+| `theming`   | `ThemeService`, a colour-scheme and palette toggle in every app's header, applied before the first paint             |
+| `mobile`    | a Capacitor sibling registered as its own npm workspace member                                                       |
+| `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                                     |
+| `i18n`      | runtime translation in the design system, catalogs per app, one prerendered build per locale per site                |
+| `auth`      | sign-in screens, a session, route guards and an HTTP interceptor in every app, with Amazon Cognito                   |
+| `packages`  | curated packages — the CDK, Angular Aria, a service worker — at ranges resolved against the Angular line             |
 
 `ng generate @angular-capacitor-workspace/cli:<schematic> --help` lists every
 option, including ones not shown above: `--prefix` and `--port` on `app` and

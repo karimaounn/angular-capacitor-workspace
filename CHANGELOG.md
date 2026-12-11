@@ -8,6 +8,58 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The design system builds with `@angular/build:library` instead of
+  ng-packagr, and the generator needs `@schematics/angular` 22.3.1.** Its
+  dependencies on `@angular-devkit/core`, `@angular-devkit/schematics` and
+  `@schematics/angular` move from `^22.1.8` to `^22.3.1`. Angular's library
+  schematic switched builders in 22.3.1 (2026-12-09), and ng-packagr was
+  deprecated the day after. The SCSS sources that apps `@use '<lib>/styles'`
+  are now mapped into `dist/<lib>/styles` by the `assets` of the library's
+  `build` target in `angular.json`, where `ng-package.json` used to hold them.
+  `ng generate @angular-capacitor-workspace/cli:ui-lib` in a workspace whose
+  `@angular/build` range allows anything below 22.3.0, which has no `library`
+  builder, raises it to Angular's range.
+
+  Existing workspaces are left as they are: their design system keeps building
+  with ng-packagr, which still works. To move it, with Angular at 22.3 or
+  later, run `ng update @angular/cli --name use-library-builder`, Angular's own
+  optional migration. It carries `ng-package.json`'s settings, the asset
+  mapping included, into `angular.json`, deletes the file and removes
+  `ng-packagr`; on a design system a 22.10 release generated it builds the same
+  `dist/<lib>`, styles and all. `doctor --fix` removes `ng-packagr` too,
+  wherever no `ng-packagr` builder is left (a new `POLICY.prune` rule).
+
+### Fixed
+
+- **A workspace with a design system generates again.** Since
+  `@schematics/angular` 22.3.1 was published on 2026-12-09, every
+  `npm create @angular-capacitor-workspace` with `--ui-lib`, or with a plugin
+  that needs one, failed with "Expected /projects/ui/ng-package.json to exist":
+  a fresh install resolves the new library schematic, which writes no
+  `ng-package.json`. See the change above. A workspace that never got generated
+  has nothing to update; run `create` again.
+- **The Capacitor packages are pinned at `^8.7.1`, the first 8.x whose CLI
+  uses tar 8.** From 2026-12-02, twenty-two advisories (twenty-one high) landed
+  against the tar 7 line, most of them symlinks escaping the extraction
+  directory, all fixed by 8.0.2, and `@capacitor/cli` 8.7.0 and below depend
+  on `tar ^7.5.3`. The CLI extracts only its own bundled templates with it.
+  8.7.1 (2026-12-11) changes nothing else. A fresh resolve already picks it, so
+  the pin only makes that explicit.
+
+  Existing workspaces with a mobile app keep 8.7.0 or below in their lockfile
+  until it moves: run `npm update @capacitor/cli`, which brings tar 8.1.7 with
+  it. `npm install` alone does not, and `doctor` cannot, since the Capacitor
+  packages live in each mobile shell's own manifest.
+
+- **`audit` no longer says no version escapes an advisory that names its
+  fix.** Where npm's report gave a transitive package no parent, as it did for
+  tar beneath `@capacitor/cli`, the proposed remedy fell through to accepting
+  the advisory, with "No published version of tar escapes `<=8.0.1`", while
+  8.1.7 was on the registry. It now proposes the override and says to find the
+  parent with `npm ls`.
+
 ## [22.10.1] — 2026-10-25
 
 ### Fixed

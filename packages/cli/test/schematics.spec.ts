@@ -1131,9 +1131,36 @@ describe('ui-lib', () => {
   it('maps the SCSS into the package output at the path consumers @use', () => {
     // `output`, so the sheet lands at dist/ui/styles and the import is
     // `@use 'ui/styles'` — not `ui/src/styles`, which leaks the source layout.
-    expect(JSON.parse(tree.readContent('/projects/ui/ng-package.json')).assets).toEqual([
-      { glob: '**/*.scss', input: './src/styles', output: './styles' },
+    const build = JSON.parse(tree.readContent('/angular.json')).projects['ui'].architect.build;
+    expect(build.builder).toBe('@angular/build:library');
+    expect(build.options.assets).toEqual([
+      { glob: '**/*.scss', input: 'projects/ui/src/styles', output: 'styles' },
     ]);
+    expect(tree.exists('/projects/ui/ng-package.json')).toBe(false);
+  });
+
+  it('raises an @angular/build too old to have the library builder', async () => {
+    // A workspace generated on 22.1 that adds a design system later: Angular's
+    // library schematic keeps the existing range, and a lockfile at 22.2 has
+    // no `@angular/build:library`.
+    const base = await runner().runSchematic('workspace', {}, await baseWorkspace());
+    const manifest = JSON.parse(base.readContent('/package.json'));
+    manifest.devDependencies['@angular/build'] = '^22.1.0';
+    base.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+
+    const after = await runner().runSchematic('ui-lib', { name: 'ui' }, base);
+    const range = JSON.parse(after.readContent('/package.json')).devDependencies['@angular/build'];
+    expect(range).toBe(latestVersions.AngularBuild);
+
+    // And one already new enough is left as the workspace wrote it.
+    const fresh = await runner().runSchematic('workspace', {}, await baseWorkspace());
+    const tilde = JSON.parse(fresh.readContent('/package.json'));
+    tilde.devDependencies['@angular/build'] = '~22.3.1';
+    fresh.overwrite('/package.json', JSON.stringify(tilde, null, 2));
+    const kept = await runner().runSchematic('ui-lib', { name: 'ui' }, fresh);
+    expect(JSON.parse(kept.readContent('/package.json')).devDependencies['@angular/build']).toBe(
+      '~22.3.1',
+    );
   });
 
   it('runs component tests in a real browser engine, not jsdom', () => {
@@ -1647,9 +1674,9 @@ describe('packages', () => {
   });
 
   it('leaves the library alone — it has no global stylesheet to prepend to', () => {
-    // ng-packagr's build target carries a `project`, not `options.styles`, so
-    // a rule that reached libraries would have to invent the block to write
-    // into. It does not: only `projectType: application` is touched.
+    // The library builder has no global `styles` option, so a rule that
+    // reached libraries would have to invent the block to write into. It does
+    // not: only `projectType: application` is touched.
     const project = JSON.parse(tree.readContent('/angular.json')).projects.ui;
     expect(project.architect.build.options?.styles).toBeUndefined();
     expect(JSON.stringify(project)).not.toContain('overlay-prebuilt.css');

@@ -289,10 +289,12 @@ does not put back as a required peer. That rule can never be permanently red,
 because anything it reports can be fixed in this repo on the day it appears.
 
 Everything else is reported as context. A generated workspace carrying Storybook
-installs three deprecated packages today, none of them written by this
+installs two deprecated packages today, neither of them written by this
 generator: `@angular/animations`, a required peer of `@storybook/angular-vite`,
-and two native bindings underneath `ng-packagr`. Nothing here can reach them,
-and `e2e/deprecations.mjs` has nothing to waive.
+and `dts-resolver`, underneath `@angular/build`'s `rolldown-plugin-dts`.
+Nothing here can reach them, and `e2e/deprecations.mjs` has nothing to waive.
+`ng-packagr` was a third until it was deprecated itself, on a package this
+generator did write, and the design system moved to `@angular/build:library`.
 
 A generated workspace depends on `@angular-capacitor-workspace/cli` — that is what
 keeps `audit:policy`, `doctor` and `ng generate` working after generation. Before

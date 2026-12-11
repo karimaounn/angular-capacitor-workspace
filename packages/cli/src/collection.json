@@ -25,7 +25,7 @@
       "schema": "./schematics/marketing/schema.json"
     },
     "ui-lib": {
-      "description": "A design-system library: ng-packagr, Storybook, Vitest browser mode, SCSS layering and a contrast checker. Theme switching is the theming schematic.",
+      "description": "A design-system library: @angular/build:library, Storybook, Vitest browser mode, SCSS layering and a contrast checker. Theme switching is the theming schematic.",
       "factory": "./schematics/ui-lib/index#uiLib",
       "schema": "./schematics/ui-lib/schema.json",
       "aliases": ["ui"]

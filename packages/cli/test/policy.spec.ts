@@ -281,6 +281,31 @@ describe('the shipped policy', () => {
     expect(manifest.devDependencies?.['@angular-devkit/build-angular']).toBeUndefined();
   });
 
+  it('keeps ng-packagr while a library still builds with it', () => {
+    // A design system generated before 22.11, not yet through Angular's
+    // `use-library-builder` migration.
+    const { manifest, decisions } = applyPolicy(
+      { devDependencies: { 'ng-packagr': '^22.1.0' } },
+      ctx({ builders: new Set(['@angular/build:application', '@angular/build:ng-packagr']) }),
+      POLICY,
+    );
+
+    expect(manifest.devDependencies?.['ng-packagr']).toBe('^22.1.0');
+    const prune = decisions.find(
+      (decision) => decision.tier === 'prune' && decision.packages.includes('ng-packagr'),
+    );
+    expect(prune).toMatchObject({ outcome: 'skipped', guard: '@angular/build:ng-packagr' });
+  });
+
+  it('prunes ng-packagr once every library builds with @angular/build:library', () => {
+    const { manifest } = applyPolicy(
+      { devDependencies: { 'ng-packagr': '^22.1.0' } },
+      ctx({ builders: new Set(['@angular/build:application', '@angular/build:library']) }),
+      POLICY,
+    );
+    expect(manifest.devDependencies?.['ng-packagr']).toBeUndefined();
+  });
+
   it('keeps core and architect under either Storybook framework', () => {
     // Required peers of both.
     const { manifest } = applyPolicy(

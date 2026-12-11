@@ -178,6 +178,30 @@ function proposeFix(vuln: RawVulnerability, advisory: RawAdvisory, paths: string
     };
   }
 
+  if (!vuln.isDirect && fixed !== undefined) {
+    // npm names no parent when nothing above the package is itself reported
+    // vulnerable, which is the usual case for a parent whose own range already
+    // admits the fix. Falling through to "accept" here once told the sweep's
+    // issue, for nine days, that no tar escaped its advisories while 8.1.7 was
+    // on the registry. The fix exists; only the scope is unknown.
+    return {
+      tier: 'override',
+      snippet: [
+        '{',
+        `  spec: { '…': { ${quoteKey(vuln.name)}: '^${fixed}' } },`,
+        `  advisories: ['${id}'],`,
+        `  reason: '…',`,
+        '}',
+      ].join('\n'),
+      rationale:
+        `${vuln.name} is transitive and the advisory is fixed in ${fixed}, but ` +
+        `npm's report names no parent for it. Find what installs it with ` +
+        `\`npm ls ${vuln.name}\`: when the parent's range already admits ` +
+        `${fixed}, a fresh resolve has it and an existing lockfile needs ` +
+        `\`npm update\`; otherwise scope the override under that parent.`,
+    };
+  }
+
   if (vuln.isDirect) {
     return {
       tier: 'prune',

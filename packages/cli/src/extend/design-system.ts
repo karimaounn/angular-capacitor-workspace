@@ -82,8 +82,8 @@ export function exportFromLibrary(
   const source = tree.read(path)?.toString('utf8');
   if (source === undefined) {
     throw new SchematicsException(
-      `Expected the design system to have ${path}, which is what \`ng-packagr\` ` +
-        `builds its entry point from.`,
+      `Expected the design system to have ${path}, which is what the library ` +
+        `builder builds its entry point from.`,
     );
   }
   if (source.includes(from)) {

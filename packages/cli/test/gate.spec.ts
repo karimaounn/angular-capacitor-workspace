@@ -182,3 +182,48 @@ describe('accepted advisories', () => {
     expect(resolveLockfile).toHaveBeenCalled();
   });
 });
+
+describe('remedy proposals', () => {
+  // The shape npm reported for tar under @capacitor/cli in December 2026: the
+  // parent's own range admitted no fix, so npm listed no parent at all.
+  const orphan = (range: string) => ({
+    vulnerabilities: {
+      tar: {
+        name: 'tar',
+        severity: 'high',
+        isDirect: false,
+        via: [
+          {
+            source: 1,
+            name: 'tar',
+            title: 'Symlink escape',
+            url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4',
+            severity: 'high',
+            range,
+          },
+        ],
+        effects: [],
+        range,
+        nodes: ['node_modules/tar'],
+        fixAvailable: true as const,
+      },
+    },
+  });
+
+  it('proposes an override, not an acceptance, when the advisory names a fix', async () => {
+    const { findingsFrom } = await import('../src/gate/audit');
+    const [finding] = findingsFrom(orphan('<8.0.0'));
+
+    expect(finding?.proposal.tier).toBe('override');
+    expect(finding?.proposal.snippet).toContain("tar: '^8.0.0'");
+    expect(finding?.proposal.rationale).toContain('npm ls tar');
+    expect(finding?.proposal.rationale).not.toContain('No published version');
+  });
+
+  it('still proposes an acceptance when nothing escapes the range', async () => {
+    const { findingsFrom } = await import('../src/gate/audit');
+    const [finding] = findingsFrom(orphan('>=0.3.17'));
+
+    expect(finding?.proposal.tier).toBe('accept');
+  });
+});

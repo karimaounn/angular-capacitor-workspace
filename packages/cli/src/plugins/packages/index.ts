@@ -128,7 +128,8 @@ function declareAsLibraryPeer(tree: Tree, entry: CatalogEntry): void {
 
     const manifest = `/${project.root}/package.json`;
     if (!tree.exists(manifest)) {
-      // A library without its own manifest is not one ng-packagr built, so
+      // A library without its own manifest is not one Angular's library
+      // builder built, so
       // there is nothing for a peer declaration to travel in.
       continue;
     }

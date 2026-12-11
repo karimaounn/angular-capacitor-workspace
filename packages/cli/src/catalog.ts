@@ -66,7 +66,7 @@ export interface CatalogEntry {
    *
    * For a package a design-system library legitimately builds on. A library
    * that imports `@angular/cdk` without declaring it publishes a package that
-   * resolves only by accident of hoisting — ng-packagr warns, and the consumer
+   * resolves only by accident of hoisting — the library build warns, and the consumer
    * finds out. Angular's own library schematic declares `@angular/core` and
    * `@angular/common` the same way; this follows it.
    */

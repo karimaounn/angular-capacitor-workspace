@@ -20,7 +20,7 @@
  * the path where `requires` has to produce the CDK, and Aria peers it at an
  * exact version, so npm is the judge of whether the two ranges agree. It also
  * carries `--i18n en,fr,ar`, which is the only place the generated translation
- * code is compiled rather than string-matched: ng-packagr builds the service,
+ * code is compiled rather than string-matched: the library build compiles the service,
  * the pipe and the picker, the app builds against them, the generated spec runs
  * in browser mode, and the marketing site is built three times over — once per
  * language, each prerendered into its own directory — with `verify-prerender`
