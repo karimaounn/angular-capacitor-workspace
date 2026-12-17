@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [22.12.0] — 2026-12-17
+
 ### Changed
 
 - **`ng update @angular-capacitor-workspace/cli@22` applies the dependency
@@ -1188,7 +1190,8 @@ that user a usable message.
 
 Initial release.
 
-[unreleased]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.11.0...HEAD
+[unreleased]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.12.0...HEAD
+[22.12.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.11.0...v22.12.0
 [22.11.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.10.1...v22.11.0
 [22.10.1]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.10.0...v22.10.1
 [22.10.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.9.1...v22.10.0

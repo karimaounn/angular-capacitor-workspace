@@ -12,7 +12,7 @@
       "description": "Gives the theme toggle's Storybook story the `provideTheme()` an app gives the toggle. Since 22.6 `ThemeService` throws \"ThemeService has no palettes\" without it, so the story failed to render."
     },
     "dependency-policy": {
-      "version": "22.11.0",
+      "version": "22.12.0",
       "factory": "./migrations/dependency-policy/index#dependencyPolicy",
       "description": "Brings package.json in line with the dependency policy this release ships, as `doctor --fix` does, and installs if anything changed. Runs on every update to a new release, and leaves a workspace that already matches untouched."
     }
