@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`ng update @angular-capacitor-workspace/cli@22` applies the dependency
+  policy, so the upgrade is one command.** The new `dependency-policy`
+  migration does what `doctor --fix` did after it: it brings `package.json` in
+  line with the policy the release ships and, if anything changed, queues
+  `npm install`. It runs on every update to a new release, and leaves a
+  workspace that already matches as it is. `doctor --fix` stays for an upgrade
+  that did not go through `ng update`, such as `npm install` or a bot's version
+  bump. Existing workspaces get it on their next `ng update`; the generated
+  README, AGENTS.md and CI comment describing the upgrade change for new
+  workspaces only.
+
 ## [22.11.0] — 2026-12-12
 
 ### Changed

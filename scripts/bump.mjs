@@ -11,7 +11,8 @@
  * runtime packages — the exact `@angular-capacitor-workspace/cli` pin in
  * `/create`, and the changelog's `## [Unreleased]` heading with the two link
  * definitions at the foot of the file. A release that ships an `ng update`
- * migration has a ninth: that migration's `version`.
+ * migration has a ninth: that migration's `version`. Every release moves the
+ * `dependency-policy` migration's.
  *
  * Every one of them is already checked, but late. `test/release-line.spec.ts`
  * catches a missed manifest on the next CI run; `check-release.mjs` catches an
@@ -40,6 +41,8 @@ const runtime = [
   'packages/theming/package.json',
 ];
 const migrations = 'packages/cli/src/migrations.json';
+// The migration that runs on every update. See `versionMigrations`.
+const EVERY_RELEASE = 'dependency-policy';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -198,18 +201,21 @@ function pin(path, pattern, what) {
  * release that ships it. Whether that is a minor or a patch is decided here,
  * after the migration was written. A migration above the version already out
  * is one this release ships; the rest shipped earlier and keep theirs.
+ *
+ * `dependency-policy` is the exception: it moves to every release, so every
+ * `ng update` runs it and applies the policy that release ships.
  */
 function versionMigrations() {
   const base = parse(current);
   let count = 0;
   const text = read(migrations).replace(
-    /("version":\s*")([^"]*)(")/g,
-    (match, open, version, close) => {
+    /("([\w-]+)":\s*\{\s*"version":\s*")([^"]*)(")/g,
+    (match, open, name, version, close) => {
       const parsed = parse(version);
       if (!parsed) {
-        fail(`${migrations} has a migration at \`${version}\`, which is not a version.`);
+        fail(`${migrations} has ${name} at \`${version}\`, which is not a version.`);
       }
-      if (rank(parsed) <= rank(base)) {
+      if (name !== EVERY_RELEASE && rank(parsed) <= rank(base)) {
         return match;
       }
       count++;

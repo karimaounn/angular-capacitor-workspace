@@ -90,6 +90,7 @@ describe('release line', () => {
  * Which release ships it is read from the CHANGELOG, where every migration is
  * named. Until the release is cut it sits under `## [Unreleased]` and only has
  * to be above the version already out, because `npm run bump` sets it exactly.
+ * `dependency-policy` is always the current version: bump moves it every time.
  */
 describe('migrations', () => {
   const { schematics } = JSON.parse(
@@ -104,6 +105,11 @@ describe('migrations', () => {
 
   it('versions every migration as the release that ships it', () => {
     for (const [name, { version }] of Object.entries(schematics)) {
+      // Runs on every update, so `npm run bump` moves it to every release.
+      if (name === 'dependency-policy') {
+        expect(version, name).toBe(manifest.version);
+        continue;
+      }
       // The oldest mention is the release that introduced it; later entries may refer back.
       const shipped = sections.findLast((section) => section.body.includes(`\`${name}\``));
       expect(shipped, `${name} is not named in CHANGELOG.md`).toBeDefined();

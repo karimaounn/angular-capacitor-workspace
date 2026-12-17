@@ -75,7 +75,8 @@ ready-to-paste entry at the tier it recommends. Start from that.
 - Tier 4 (accept) entries need a review date. The build fails once that date
   has passed.
 - Dropping an override that has shipped in a release? Move it to `retired`,
-  exactly as released, so `doctor --fix` can clear it from existing workspaces.
+  exactly as released, so `ng update` and `doctor --fix` can clear it from
+  existing workspaces.
 
 `npm run sweep` audits every matrix row against today's advisories, which is
 the quickest way to check that a patch works everywhere it should.
@@ -90,7 +91,8 @@ gated on either kind.
 There are exactly two correct answers, and the issue names both:
 
 - **It is ours to remove.** Drop it from the schematic that writes it, and add a
-  `POLICY.prune` entry so `doctor --fix` reaches workspaces that already exist.
+  `POLICY.prune` entry so `ng update` and `doctor --fix` reach workspaces that
+  already exist.
   A schematic change alone only fixes projects nobody has created yet. If the
   package could legitimately be in use, guard the prune — see the `animations`
   token, which reads the workspace's own source rather than its manifest.

@@ -103,18 +103,22 @@ reaches the existing ones:
 
 | Your change                                                                                           | Existing workspaces get it via                             | What to add                                                                                                                                                                                |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Stop writing a dependency                                                                             | `doctor --fix`                                             | Remove it from the schematic **and** add a `POLICY.prune` rule. Guard it with `unlessUsing` if a workspace could legitimately use it (the `animations` rule).                              |
-| Raise a dependency's minimum                                                                          | `doctor --fix`                                             | A `POLICY.floors` entry. A `versions.ts` pin alone reaches only new workspaces (`@types/node` has both).                                                                                   |
-| Pin a transitive dependency                                                                           | `doctor --fix`                                             | A `POLICY.overrides` entry, scoped under its parent, with `onlyWhen`.                                                                                                                      |
-| Stop writing an override that has shipped                                                             | `doctor --fix`                                             | Move it to `POLICY.retired`, its spec exactly as released, `lastShipped` set. To narrow its scope, change `onlyWhen` instead: `doctor` removes overrides whose scope a workspace has left. |
-| A package needs an install script                                                                     | `doctor --fix`                                             | A `POLICY.allowScripts` entry.                                                                                                                                                             |
+| Stop writing a dependency                                                                             | `ng update` or `doctor --fix`                              | Remove it from the schematic **and** add a `POLICY.prune` rule. Guard it with `unlessUsing` if a workspace could legitimately use it (the `animations` rule).                              |
+| Raise a dependency's minimum                                                                          | `ng update` or `doctor --fix`                              | A `POLICY.floors` entry. A `versions.ts` pin alone reaches only new workspaces (`@types/node` has both).                                                                                   |
+| Pin a transitive dependency                                                                           | `ng update` or `doctor --fix`                              | A `POLICY.overrides` entry, scoped under its parent, with `onlyWhen`.                                                                                                                      |
+| Stop writing an override that has shipped                                                             | `ng update` or `doctor --fix`                              | Move it to `POLICY.retired`, its spec exactly as released, `lastShipped` set. To narrow its scope, change `onlyWhen` instead: `doctor` removes overrides whose scope a workspace has left. |
+| A package needs an install script                                                                     | `ng update` or `doctor --fix`                              | A `POLICY.allowScripts` entry.                                                                                                                                                             |
 | A fix to a file the generator wrote (template output, `angular.json` or `tsconfig` patch, npm script) | an `ng update` migration                                   | A migration schematic ([below](#migration-schematics-ng-update)). If it cannot be applied safely, put the manual steps in the CHANGELOG instead. Ask the maintainer when unsure which.     |
 | A new capability (schematic, option, catalog entry)                                                   | `ng generate @angular-capacitor-workspace/cli:<schematic>` | Make it idempotent and make it work on every shape a 22.x release produced. For example, Storybook ran on the webpack builders (`@storybook/angular:*`) before 22.5.0.                     |
 | A new default for new workspaces only (starter content, docs)                                         | nothing                                                    | Say so in the CHANGELOG.                                                                                                                                                                   |
 | `GenerateOptions`, package exports, CLI flags                                                         | callers                                                    | A CHANGELOG `### Changed` entry with before and after. A breaking change within a line ships as a **minor**.                                                                               |
 
+A policy change needs nothing beyond the policy entry: the `dependency-policy`
+migration applies the whole policy on every `ng update`, and `doctor --fix` on
+an upgrade that skipped it.
+
 Every CHANGELOG entry that changes generated output says which route it took:
-"`doctor --fix` removes it", "existing workspaces are left as they are; run
+"`ng update` or `doctor --fix` removes it", "existing workspaces are left as they are; run
 `ng generate …` to adopt it", or the manual steps. `SECURITY.md` promises this
 for every fix that changes generated files.
 
@@ -380,10 +384,17 @@ Storybook move to Vite is the precedent.
 
 `src/migrations.json` is the collection `ng update` runs, named by `ng-update`
 in the package manifest. The
-documented upgrade is `ng update @angular-capacitor-workspace/cli@22`, then
-`npx @angular-capacitor-workspace/cli doctor --fix`. A plain `npm install` runs no
-migrations; `ng update @angular-capacitor-workspace/cli --migrate-only --from=<old>`
-runs them afterwards.
+documented upgrade is `ng update @angular-capacitor-workspace/cli@22`. A plain
+`npm install` runs no migrations; `npx @angular-capacitor-workspace/cli doctor --fix`
+applies the policy then, and
+`ng update @angular-capacitor-workspace/cli --migrate-only --from=<old>` runs the
+rest.
+
+`dependency-policy` (`src/migrations/dependency-policy/`) is not a one-off: it
+applies the policy the release ships, through the same `diagnose` as `doctor`,
+and `npm run bump` moves its `version` to every release so every `ng update`
+runs it. `test/release-line.spec.ts` checks that it is the manifest's version.
+The rules below are for every other migration.
 
 A migration is:
 
@@ -413,7 +424,10 @@ Every migration:
 - Never throws. `ng update` would report it as failed and skip every migration
   after it, Angular's own included when both are updated in one command, while
   the new versions stay installed.
-- Leaves dependency blocks to the policy and never queues an install.
+- Leaves dependency blocks to `dependency-policy`, and never queues an install.
+  `dependency-policy` is the one migration that queues one, when it changed
+  `package.json`: `ng update` has already installed an unaudited tree by then,
+  so holding it back would only leave `node_modules` behind the manifest.
 
 ### Deprecations
 
@@ -530,7 +544,9 @@ None of these is caught by the compiler. The ones marked _tested_ fail
 - **The `ngsw-config.json` content** in `plugins/packages/index.ts` must match
   Angular's own default (_tested_).
 - **A migration's `version`** must be the release whose CHANGELOG section first
-  names it in backticks (_tested_). `npm run bump` sets it.
+  names it in backticks, and `dependency-policy`'s the current version
+  (_tested_). `npm run bump` sets both, the latter by its name (`EVERY_RELEASE`
+  in `scripts/bump.mjs`).
 - **The generated scripts name CLI commands by string**: `cli()`,
   `projectRunner()` and `PREPARE` in `src/utils/commands.ts` write them, and the switch in
   `src/cli/index.ts` dispatches them. Renaming a command, or changing its
@@ -578,7 +594,8 @@ None of these is caught by the compiler. The ones marked _tested_ fail
   See [Hosts and plugins](#hosts-and-plugins).
 - **Install once, after the gate.** Never queue a `NodePackageInstallTask`, and
   never delegate to a schematic that calls `addDependency`; both install an
-  unaudited tree.
+  unaudited tree. The `dependency-policy` migration is the one exception (see
+  [Migration schematics](#migration-schematics-ng-update)).
 - **`url()` resolves against the executing schematic.** Reuse another
   schematic's templates through `schematic('<name>', …)`, not by calling its
   rules (see `extendWithPlugins`).

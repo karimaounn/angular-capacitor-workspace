@@ -116,14 +116,16 @@ an existing Angular workspace under the policy, run
 ```bash
 npm run audit:policy                            # fail on any advisory the policy does not cover
 ng update @angular-capacitor-workspace/cli@22        # newer policy patches, and fixes to generated files
-npx @angular-capacitor-workspace/cli doctor --fix    # apply the policy to this workspace
+npx @angular-capacitor-workspace/cli doctor --fix    # apply the policy, after an upgrade that skipped ng update
 ```
 
-`ng update` runs the release's migrations, which fix files an earlier release
-generated and print the change to make by hand in any file you have edited. A
-plain `npm install` runs none;
+`ng update` runs the release's migrations. One applies the dependency policy
+the release ships to `package.json` and installs; the others fix files an
+earlier release generated, and print the change to make by hand in any file you
+have edited. A plain `npm install`, or a bot's version bump, runs none:
+`doctor --fix` applies the policy then, and
 `ng update @angular-capacitor-workspace/cli --migrate-only --from=<old version>` runs
-them afterwards.
+the rest.
 
 The [schematics package README](packages/cli/README.md)
 covers every schematic, the `audit` and `doctor` output, and the programmatic

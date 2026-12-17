@@ -39,7 +39,8 @@ jobs:
 
       # Reports drift from the policy shipped by the installed generator
       # version. Non-blocking: a newer policy is information, not a failure —
-      # `npx @angular-capacitor-workspace/cli doctor --fix` applies it.
+      # `ng update` applies it, and `npx @angular-capacitor-workspace/cli
+      # doctor --fix` after a version bump that did not go through ng update.
       - run: npm run doctor
         continue-on-error: true
 

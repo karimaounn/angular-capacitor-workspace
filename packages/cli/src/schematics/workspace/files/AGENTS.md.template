@@ -102,9 +102,10 @@ This workspace carries a dependency policy. Before adding a package:
 - `npx @angular-capacitor-workspace/cli doctor` reports drift from the current
   policy, and `--fix` applies it.
 - Upgrade the generator with `ng update @angular-capacitor-workspace/cli@<%= angularLine %>`,
-  then `doctor --fix`. `ng update` runs its migrations and `npm install` does
-  not. A migration that finds a file edited since generation leaves it alone and
-  prints the change to make by hand. Make that change.
+  which applies the new policy and installs. `npm install` runs no migrations,
+  so after an upgrade made that way, run `doctor --fix`. A migration that
+  finds a file edited since generation leaves it alone and prints the change
+  to make by hand. Make that change.
 - `allowScripts` in `package.json` is an allowlist: a dependency that wants to
   run an install script needs a deliberate entry. Adding one is a decision, not
   a formality.

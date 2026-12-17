@@ -120,7 +120,7 @@ with the tools to keep passing.
 ```bash
 npm run audit:policy          # resolve the lockfile, audit it, fail on anything new
 npm run doctor                # show how you've drifted from the generator's current policy
-npx @angular-capacitor-workspace/cli doctor --fix   # apply the fix
+npx @angular-capacitor-workspace/cli doctor --fix   # apply it, when ng update did not
 ```
 
 `package.json` carries two pieces of that policy:
@@ -137,14 +137,15 @@ To pick up newer fixes:
 
 ```bash
 ng update @angular-capacitor-workspace/cli@<%= angularLine %>
-npx @angular-capacitor-workspace/cli doctor --fix
 ```
 
-`ng update` also runs the generator's migrations, which fix files it wrote here.
-A file you have edited is left as it is, and the change to make by hand is
-printed instead. A plain `npm install` runs no migrations;
+`ng update` runs the generator's migrations. One applies the new policy to
+`package.json` and installs; the others fix files it wrote here. A file you
+have edited is left as it is, and the change to make by hand is printed
+instead. A plain `npm install`, or a bot's version bump, runs no migrations:
+`npx @angular-capacitor-workspace/cli doctor --fix` applies the policy then, and
 `ng update @angular-capacitor-workspace/cli --migrate-only --from=<old version>`
-runs them afterwards.
+runs the rest.
 
 ## Scripts
 

@@ -190,14 +190,12 @@ function collectBuilders(cwd: string): Set<string> {
  * manifest and diffing the result, rather than by reimplementing each rule as a
  * check. One code path decides what the policy means, so `doctor --fix` and
  * generation cannot drift apart.
+ *
+ * `own` is the manifest to judge, when the caller holds a newer one than the
+ * file on disk: a migration reads it from the tree it is editing.
  */
-export function diagnose(cwd: string, policy: Policy = POLICY): Diagnosis {
-  const manifestPath = join(cwd, 'package.json');
-  if (!existsSync(manifestPath)) {
-    throw new Error(`No package.json in ${cwd}. Run this from a workspace root.`);
-  }
-
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+export function diagnose(cwd: string, policy: Policy = POLICY, own?: Manifest): Diagnosis {
+  const manifest = own ?? readManifest(cwd);
   const ctx = workspaceContext(cwd, manifest);
   const { features } = ctx;
   const { manifest: desired } = applyPolicy(manifest, ctx, policy);
@@ -339,6 +337,14 @@ export function diagnose(cwd: string, policy: Policy = POLICY): Diagnosis {
   return { cwd, features: [...features].sort(), drifts, desired };
 }
 
+function readManifest(cwd: string): Manifest {
+  const manifestPath = join(cwd, 'package.json');
+  if (!existsSync(manifestPath)) {
+    throw new Error(`No package.json in ${cwd}. Run this from a workspace root.`);
+  }
+  return JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+}
+
 /**
  * Package names anywhere in the lockfile, or `undefined` without one.
  *
@@ -367,7 +373,16 @@ function lockedPackages(cwd: string): Set<string> | undefined {
 export function applyFix(diagnosis: Diagnosis): void {
   const manifestPath = join(diagnosis.cwd, 'package.json');
   const current = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+  writeFileSync(manifestPath, fixedManifestText(current, diagnosis));
+}
 
+/**
+ * The manifest `current` becomes once the diagnosis is applied, as the text to
+ * write: what `doctor --fix` puts on disk and the `dependency-policy` migration
+ * puts in its tree.
+ */
+export function fixedManifestText(current: Manifest, diagnosis: Diagnosis): string {
+  const fixed = { ...current };
   for (const block of [
     'dependencies',
     'devDependencies',
@@ -377,13 +392,12 @@ export function applyFix(diagnosis: Diagnosis): void {
   ] as const) {
     const value = diagnosis.desired[block];
     if (value === undefined) {
-      delete current[block];
+      delete fixed[block];
     } else {
-      current[block] = value as never;
+      fixed[block] = value as never;
     }
   }
-
-  writeFileSync(manifestPath, `${JSON.stringify(current, null, 2)}\n`);
+  return `${JSON.stringify(fixed, null, 2)}\n`;
 }
 
 export function formatDiagnosis(diagnosis: Diagnosis): string {

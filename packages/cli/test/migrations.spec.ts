@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { logging } from '@angular-devkit/core';
 import { HostTree } from '@angular-devkit/schematics';
 import { SchematicTestRunner } from '@angular-devkit/schematics/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { replaceGeneratedText, replaceGeneratedValue } from '../src/migrations/edit';
 
 // Loaded compiled, like the schematics collection: `ng update` resolves the
@@ -338,5 +339,91 @@ describe('theme-story-providers', () => {
     expect(migrated).toBe(edited);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('provideTheme()');
+  });
+});
+
+describe('dependency-policy', () => {
+  const runner = new SchematicTestRunner('acw-migrations', migrations);
+  let cwd: string;
+
+  beforeEach(() => {
+    cwd = mkdtempSync(join(tmpdir(), 'acw-policy-migration-'));
+  });
+  afterEach(() => {
+    rmSync(cwd, { recursive: true, force: true });
+  });
+
+  /**
+   * A codegen workspace, whose orval brings in @scalar/json-magic and with it
+   * the shipped policy's undici override. The manifest goes in the tree, where
+   * the migration edits it, and on disk, where the policy reads the lockfile.
+   */
+  function workspace(overrides?: Record<string, unknown>): HostTree {
+    const manifest = `${JSON.stringify(
+      { name: 'ws', devDependencies: { orval: '^8.34.0' }, ...(overrides ? { overrides } : {}) },
+      null,
+      2,
+    )}\n`;
+    writeFileSync(join(cwd, 'package.json'), manifest);
+    writeFileSync(
+      join(cwd, 'package-lock.json'),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': { name: 'ws' },
+          'node_modules/orval': {},
+          'node_modules/@scalar/json-magic': {},
+        },
+      }),
+    );
+    const tree = new HostTree();
+    tree.create('/package.json', manifest);
+    return tree;
+  }
+
+  async function migrate(tree: HostTree): Promise<{ manifest: string; warnings: string[] }> {
+    const warnings: string[] = [];
+    const subscription = runner.logger.subscribe((entry) => {
+      if (entry.level === 'warn') {
+        warnings.push(entry.message);
+      }
+    });
+    const result = await runner.runSchematic('dependency-policy', { cwd }, tree);
+    subscription.unsubscribe();
+    return { manifest: result.readContent('/package.json'), warnings };
+  }
+
+  const installs = () => runner.tasks.filter((task) => task.name === 'node-package');
+
+  it('applies the policy and installs, for each shape a release wrote', async () => {
+    for (const shape of [{ '@scalar/json-magic': { undici: '^7.29.0' } }, undefined]) {
+      const { manifest, warnings } = await migrate(workspace(shape));
+      expect(JSON.parse(manifest).overrides).toEqual({
+        '@scalar/json-magic': { undici: '^7.30.1' },
+      });
+      expect(installs()).toHaveLength(1);
+      expect(installs()[0]?.options).not.toMatchObject({ allowScripts: false });
+      expect(warnings).toEqual([]);
+    }
+  });
+
+  it('changes nothing and installs nothing on a second run', async () => {
+    const tree = new HostTree();
+    tree.create('/package.json', (await migrate(workspace())).manifest);
+    const before = tree.readText('/package.json');
+    const { manifest, warnings } = await migrate(tree);
+    expect(manifest).toBe(before);
+    expect(installs()).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns and carries on when package.json does not parse', async () => {
+    const tree = new HostTree();
+    tree.create('/package.json', '{ "name": ');
+    const { manifest, warnings } = await migrate(tree);
+    expect(manifest).toBe('{ "name": ');
+    expect(installs()).toEqual([]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('doctor --fix');
   });
 });

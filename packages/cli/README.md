@@ -15,18 +15,21 @@ workspace afterwards. It requires Node ≥ 24.8 and npm ≥ 11.6. 24.8 is the fi
 npm clears that floor; on anything older, `allowScripts` and
 `--strict-allow-scripts` are accepted and ignored.
 
-Upgrade it with `ng update`, then apply the policy the new version ships:
+Upgrade it with `ng update`, which applies the policy the new version ships:
 
 ```bash
 ng update @angular-capacitor-workspace/cli@22
-npx @angular-capacitor-workspace/cli doctor --fix
 ```
 
-`ng update` also runs this package's migrations, which fix files an earlier
+`ng update` runs this package's migrations. `dependency-policy` runs on every
+update: it brings `package.json` in line with the new policy, as `doctor --fix`
+does, and installs if anything changed. The others fix files an earlier
 release generated. A file you have edited is left as it is, and the change to
-make by hand is printed instead. A plain `npm install` runs no migrations;
-`ng update @angular-capacitor-workspace/cli --migrate-only --from=<old version>` runs
-them afterwards.
+make by hand is printed instead. A plain `npm install`, or a bot's version
+bump, runs no migrations: run `npx @angular-capacitor-workspace/cli doctor --fix`
+to apply the policy, and
+`ng update @angular-capacitor-workspace/cli --migrate-only --from=<old version>` for
+the rest.
 
 Its major version is the Angular major it targets: 22.x is for Angular 22
 workspaces. When moving to a new Angular major, update the two together:
@@ -587,8 +590,11 @@ workspace, and reports the delta:
       want true
 ```
 
-`ng update @angular-capacitor-workspace/cli@22` followed by `doctor --fix` is how a
-two-year-old project gets this quarter's patches. It also takes out what nothing needs any more: an
+`ng update @angular-capacitor-workspace/cli@22` is how a two-year-old project gets
+this quarter's patches: its `dependency-policy` migration makes the same diff
+and applies it. `doctor --fix` is for an upgrade that did not go through
+`ng update`, and `doctor` alone for CI, which reports a policy newer than the
+workspace. Both also take out what nothing needs any more: an
 override a release wrote whose parent has left the lockfile, and an
 `allowScripts` entry the workspace added for a package no longer in it — an
 exemption for a package that is not there is attack surface for nothing.
