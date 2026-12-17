@@ -73,6 +73,7 @@ describe('theming', () => {
       expect(binding).toContain('rewritten by every run');
       expect(binding).toContain("import { PALETTES } from '../../config/palettes';");
       expect(binding).toContain("declare module '@angular-capacitor-workspace/theming' {");
+      expect(binding).toContain('export const THEME_CONTRAST_KEY = KEYS.contrast;');
       expect(binding).toContain(
         "return provideThemeConfig({ palettes: PALETTES, storagePrefix: 'ui' });",
       );
@@ -111,6 +112,7 @@ describe('theming', () => {
       const html = tree.readContent('/projects/shop/web/src/index.html');
       expect(html).toContain(`localStorage.getItem('${keys.mode}')`);
       expect(html).toContain(`localStorage.getItem('${keys.palette}')`);
+      expect(html).toContain(`localStorage.getItem('${keys.contrast}')`);
       expect(tree.readContent('/projects/ui/src/lib/theme/theme.ts')).toContain(
         "const KEYS = themeStorageKeys('ui');",
       );
@@ -141,7 +143,9 @@ describe('theming', () => {
       expect(html).toContain('theming:before-paint');
       expect(html).toContain("localStorage.getItem('ui.theme-mode')");
       expect(html).toContain("localStorage.getItem('ui.theme-palette')");
+      expect(html).toContain("localStorage.getItem('ui.theme-contrast')");
       expect(html.indexOf('data-theme')).toBeLessThan(html.indexOf('</head>'));
+      expect(html.indexOf('data-contrast')).toBeLessThan(html.indexOf('</head>'));
     });
 
     it('shows the choice on the starter page, above its closing section', () => {
@@ -182,6 +186,7 @@ describe('theming', () => {
     expect(tree.readContent('/README.md')).toContain('## Theme switching');
     expect(tree.readContent('/README.md')).toContain('`@angular-capacitor-workspace/theming`');
     expect(tree.readContent('/AGENTS.md')).toContain('## Theme switching');
+    expect(tree.readContent('/AGENTS.md')).toContain('$more-contrast-tokens');
   });
 
   it('takes the selector prefix and the storage keys from the library', async () => {

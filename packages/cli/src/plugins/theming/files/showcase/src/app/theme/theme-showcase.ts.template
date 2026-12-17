@@ -5,7 +5,7 @@ import { PALETTES, ThemeService } from '<%= importName %>';
  * The theme showcase, a section of the starter screen.
  *
  * Here to be deleted, like the page it sits on. It reads back what the toggle
- * in the header has chosen. The toggle writes two attributes on `<html>`, every
+ * in the header has chosen. The toggle writes three attributes on `<html>`, every
  * colour on the page is a custom property keyed off them, and so the whole page
  * restyles without a component re-rendering — this one re-renders only because
  * its text names the choice.

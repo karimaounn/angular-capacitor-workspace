@@ -140,9 +140,10 @@ Playwright base, a design-system library with browser-mode tests and a contrast
 checker.
 
 Nor a first screen that shows any of it. A generated app opens on its design
-system rather than on the Angular splash: light, dark and three palettes, a
-toggle in the shell, and every colour on the page resolving through tokens that
-`check:contrast` has verified in both modes. Switching is two attributes on
+system rather than on the Angular splash: light, dark, more contrast and three
+palettes, a toggle in the shell, and every colour on the page resolving through
+tokens that `check:contrast` has verified in both modes, at both contrast
+levels. Switching is three attributes on
 `<html>`, so nothing re-renders — and the preference is applied before the first
 paint rather than a beat after it. `--no-theming` leaves the toggle out and the
 apps following the system's light or dark; without `--ui-lib` the app gets the

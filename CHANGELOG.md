@@ -8,6 +8,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Theming gains a third dimension, contrast: `system`, `standard` or
+  `more`.** `system` follows the device's `prefers-contrast: more`, as the
+  colour scheme follows `prefers-color-scheme`, and the other two override it.
+  `ThemeService` in `@angular-capacitor-workspace/theming` has a `contrast`
+  signal and `resolvedContrast`, writes `data-contrast` on `<html>` and
+  remembers the choice under `<prefix>.theme-contrast`; `themeStorageKeys()`
+  returns that key as `contrast`, and the package exports `ThemeContrast`. The
+  design system's `_semantic.scss` declares more contrast in every palette and
+  mode (`$more-contrast-tokens` and the `more-contrast` mixin), each pairing in
+  `src/config/contrast.ts` has a `more` level (7:1 for text, 4.5:1 for
+  boundaries), the theme toggle has a Contrast picker, and Storybook a contrast
+  toolbar. `check:contrast` checks the `more` level wherever the stylesheet
+  has the `more-contrast` mixin, and says it checked standard contrast only
+  where it does not. Many users turn on the OS's "increase contrast" setting,
+  and the design system ignored it. A prerendered site follows it too, in
+  CSS.
+
+  Existing workspaces get the service and the checker with the new version.
+  `ng generate @angular-capacitor-workspace/cli:theming` rewrites the binding
+  (`lib/theme/theme.ts`, which now exports `THEME_CONTRAST_KEY` and
+  `ThemeContrast`) and the script in each app's `index.html` that applies the
+  stored contrast before the first paint. The rest is the workspace's and is
+  left as it is. To adopt more contrast, copy from a newly generated design
+  system: `$more-contrast-tokens`, the `more-contrast` mixin and the
+  `data-contrast` selectors at the end of the `theme` mixin in
+  `src/styles/_semantic.scss`; the `more` levels in `src/config/contrast.ts`;
+  the Contrast picker in `src/lib/theme/theme-toggle.*`; and the `contrast`
+  toolbar and decorator lines in `.storybook/preview.ts`. Then run
+  `npm run check:contrast`.
+
 ## [22.12.0] — 2026-12-17
 
 ### Changed

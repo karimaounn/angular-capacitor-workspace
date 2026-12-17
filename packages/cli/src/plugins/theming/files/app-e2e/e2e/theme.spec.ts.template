@@ -14,6 +14,13 @@ import { expect, test } from '@playwright/test';
 const background = (page: import('@playwright/test').Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
+/**
+ * A colour-scheme option, by its visible label. Within the group, because the
+ * contrast picker has a "System" too.
+ */
+const scheme = (page: import('@playwright/test').Page, label: string) =>
+  page.getByRole('group', { name: 'Colour scheme' }).getByText(label, { exact: true });
+
 test('the toggle restyles the page, and the choice survives a reload', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');
@@ -21,11 +28,11 @@ test('the toggle restyles the page, and the choice survives a reload', async ({ 
   // Clicking the visible label, not the radio: the input is positioned
   // off-screen so that the segmented control can be drawn, which is exactly how
   // a real user reaches it.
-  await page.getByText('Light', { exact: true }).click();
+  await scheme(page, 'Light').click();
   await expect(html).toHaveAttribute('data-theme', 'light');
   const light = await background(page);
 
-  await page.getByText('Dark', { exact: true }).click();
+  await scheme(page, 'Dark').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   const dark = await background(page);
   expect(dark).not.toBe(light);
@@ -61,12 +68,37 @@ test('system means system — no colour scheme is pinned', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');
 
-  await page.getByText('Dark', { exact: true }).click();
+  await scheme(page, 'Dark').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
 
   // Back to following the OS. The attribute has to go, not become "light":
   // while it is absent, prefers-color-scheme in the stylesheet governs, so a
   // visitor who changes their OS theme with the page open sees it follow.
-  await page.getByText('System', { exact: true }).click();
+  await scheme(page, 'System').click();
   await expect(html).not.toHaveAttribute('data-theme', /.*/);
+});
+
+test('more contrast restyles the text, and the choice survives a reload', async ({ page }) => {
+  await page.goto('/');
+  const html = page.locator('html');
+  const text = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
+
+  await page.getByLabel('Contrast').selectOption('standard');
+  await expect(html).toHaveAttribute('data-contrast', 'standard');
+  const standard = await text();
+
+  await page.getByLabel('Contrast').selectOption('more');
+  await expect(html).toHaveAttribute('data-contrast', 'more');
+  const more = await text();
+  expect(more).not.toBe(standard);
+
+  // Applied by the script in index.html before Angular starts, from its own
+  // copy of the storage key.
+  await page.reload();
+  await expect(html).toHaveAttribute('data-contrast', 'more');
+  expect(await text()).toBe(more);
+
+  await page.getByLabel('Contrast').selectOption('system');
+  await expect(html).not.toHaveAttribute('data-contrast', /.*/);
 });

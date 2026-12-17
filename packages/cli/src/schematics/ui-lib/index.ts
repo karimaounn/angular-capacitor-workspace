@@ -47,12 +47,13 @@ export interface UiLibOptions {
  * on the library's build target that lets an app consume the styles the same
  * way it consumes the code.
  *
- * The tokens are declared for every palette in light and dark, keyed off two
- * attributes on `<html>`, `data-theme` and `data-palette`. That is the
- * library's contract with whatever sets them: the Storybook toolbar here, a
- * static attribute in an app's `index.html`, or the runtime switcher the
- * `theming` plugin adds. With nothing setting them, the default palette follows
- * the system colour scheme.
+ * The tokens are declared for every palette in light and dark, with more
+ * contrast in each, keyed off three attributes on `<html>`: `data-theme`,
+ * `data-contrast` and `data-palette`. That is the library's contract with
+ * whatever sets them: the Storybook toolbar here, a static attribute in an
+ * app's `index.html`, or the runtime switcher the `theming` plugin adds. With
+ * nothing setting them, the default palette follows the system's colour scheme
+ * and contrast.
  *
  * What also ships is two real components. A skeleton whose test suite is empty
  * is a skeleton whose test suite is untested: without something to render, the

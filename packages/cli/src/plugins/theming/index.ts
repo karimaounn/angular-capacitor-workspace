@@ -41,9 +41,10 @@ export interface ThemingOptions {
  * toggle in every app's header.
  *
  * The library's stylesheet already declares every palette in light and dark,
- * keyed off `data-theme` and `data-palette` on `<html>`; without this plugin
- * nothing in an app sets them, and the page follows the system colour scheme.
- * What this adds is the part a visitor touches: a choice of mode and palette,
+ * with more contrast in each, keyed off `data-theme`, `data-contrast` and
+ * `data-palette` on `<html>`; without this plugin nothing in an app sets them,
+ * and the page follows the system's colour scheme and contrast. What this adds
+ * is the part a visitor touches: a choice of mode, contrast and palette,
  * remembered, and applied before the first paint so it never arrives as a
  * flash.
  *
@@ -247,6 +248,10 @@ function applyBeforePaint(design: DesignSystem) {
         if (mode === 'light' || mode === 'dark') {
           root.setAttribute('data-theme', mode);
         }
+        var contrast = localStorage.getItem('${design.prefix}.theme-contrast');
+        if (contrast === 'standard' || contrast === 'more') {
+          root.setAttribute('data-contrast', contrast);
+        }
         var palette = localStorage.getItem('${design.prefix}.theme-palette');
         if (palette) {
           root.setAttribute('data-palette', palette);
@@ -270,10 +275,11 @@ function documentTheming(tree: Tree, design: DesignSystem): void {
     README_MD,
     'Theme switching',
     `Every app's header carries a theme toggle: a colour scheme — system, light or
-dark — and a palette. Behind it is \`ThemeService\`, from the
-\`@angular-capacitor-workspace/theming\` package and exported by \`${design.name}\`, which
-writes the choice onto \`<html>\` as \`data-theme\` and \`data-palette\` and remembers
-it in \`localStorage\`. Each app's \`app.config.ts\` has \`provideTheme()\` for it. The stylesheet already declares every combination, so a switch
+dark — a contrast level — system, standard or more — and a palette. Behind it
+is \`ThemeService\`, from the \`@angular-capacitor-workspace/theming\` package
+and exported by \`${design.name}\`, which writes the choice onto \`<html>\` as
+\`data-theme\`, \`data-contrast\` and \`data-palette\` and remembers it in
+\`localStorage\`. Each app's \`app.config.ts\` has \`provideTheme()\` for it. The stylesheet already declares every combination, so a switch
 is an attribute write: nothing re-renders, and no component needs to know
 theming exists.
 
@@ -285,7 +291,13 @@ package changes how theming works, and nothing in either needs editing.
 
 Marketing sites have neither the toggle nor that script, on purpose: their
 pages are prerendered once and served to everyone, so nothing may bake one
-visitor's choice into the HTML.
+visitor's choice into the HTML. They still follow the system's colour scheme
+and its \`prefers-contrast: more\`, in CSS.
+
+More contrast is \`$more-contrast-tokens\` and the \`more-contrast\` mixin in
+\`${design.root}/src/styles/_semantic.scss\`, and \`npm run check:contrast\`
+holds it to the \`more\` level of each pairing in
+\`${design.root}/src/config/contrast.ts\`.
 
 The toggle offers the palettes in \`${design.root}/src/config/palettes.ts\`, the
 design system's own list, so adding one is the two steps under Theming above;
@@ -307,7 +319,7 @@ function houseRules(tree: Tree, design: DesignSystem): void {
     '/AGENTS.md',
     'Theme switching',
     `
-Apps let the visitor choose a colour scheme and a palette. \`ThemeService\` in
+Apps let the visitor choose a colour scheme, a contrast level and a palette. \`ThemeService\` in
 \`${design.name}\` holds the choice as signals and writes it onto \`<html>\`.
 
 - **Never read \`ThemeService\` to pick a colour.** Use the token that already
@@ -320,6 +332,10 @@ Apps let the visitor choose a colour scheme and a palette. \`ThemeService\` in
   rewritten by \`ng generate @angular-capacitor-workspace/cli:theming\`, so an
   edit to them is lost. \`npm run check:contrast\` fails until the config and
   the stylesheet agree.
+- **Give a new colour token its more-contrast step** in
+  \`$more-contrast-tokens\` when its standard step would fall short of the
+  \`more\` level, and a pairing in \`src/config/contrast.ts\` with \`more\` set,
+  so \`check:contrast\` holds it there.
 `,
   );
 }

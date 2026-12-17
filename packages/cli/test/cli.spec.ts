@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -226,7 +233,7 @@ describe('check-contrast', () => {
     );
     const check = run(['check-contrast', 'ui']);
     expect(check.status).toBe(2);
-    expect(check.stderr).toContain('must be `{ pairings: [{ fg, bg, min, label }] }`');
+    expect(check.stderr).toContain('must be `{ pairings: [{ fg, bg, min, more?, label }] }`');
   });
 
   it('refuses a config that is not plain values, without running it', () => {
@@ -238,6 +245,72 @@ describe('check-contrast', () => {
     const check = run(['check-contrast', 'ui']);
     expect(check.status).toBe(2);
     expect(check.stderr).toContain('has to be plain values');
+  });
+
+  /** A library `ui` whose styles and config are the given files, with the repo's Sass. */
+  function library(files: Record<string, string>): void {
+    write('angular.json', JSON.stringify({ projects: { ui: { root: 'projects/ui' } } }));
+    mkdirSync(join(root, 'node_modules'), { recursive: true });
+    symlinkSync(
+      join(__dirname, '..', '..', '..', 'node_modules', 'sass'),
+      join(root, 'node_modules', 'sass'),
+    );
+    for (const [path, content] of Object.entries(files)) {
+      write(`projects/ui/src/${path}`, content);
+    }
+  }
+
+  const ONE_PALETTE = {
+    'config/palettes.ts':
+      "export const PALETTES = [{ id: 'default', label: 'Default' }] as const;\n",
+    'config/contrast.ts':
+      "export const CONTRAST = { pairings: [{ fg: 'text', bg: 'surface', min: 4.5, more: 7, label: 'body text' }] } as const;\n",
+    'styles/_ref.scss': "$palettes: (\n  'default': (0: #ffffff),\n);\n",
+  };
+  const MODE =
+    '@mixin mode($palette, $index) {\n' +
+    '  @if $index == 1 { --text: #000000; --surface: #ffffff; }\n' +
+    '  @else { --text: #ffffff; --surface: #000000; }\n' +
+    '}\n';
+
+  it('passes the stylesheet and table a design system ships, at both contrast levels', () => {
+    const files = join(__dirname, '..', 'src', 'schematics', 'ui-lib', 'files', 'src');
+    library(
+      Object.fromEntries(
+        [
+          'config/palettes.ts',
+          'config/contrast.ts',
+          'styles/_ref.scss',
+          'styles/_semantic.scss',
+        ].map((path) => [path, readFileSync(join(files, `${path}.template`), 'utf8')]),
+      ),
+    );
+    const check = run(['check-contrast', 'ui']);
+    expect(check.stderr).toBe('');
+    expect(check.status).toBe(0);
+    expect(check.stdout).toContain('× 2 mode(s) × 2 contrast level(s)');
+  });
+
+  it('holds more contrast to the `more` level, over the mode it is layered on', () => {
+    library({
+      ...ONE_PALETTE,
+      // 4.54:1: enough for `min`, not for `more`.
+      'styles/_semantic.scss':
+        MODE + '@mixin more-contrast($palette, $index) { --text: #767676; }\n',
+    });
+    const check = run(['check-contrast', 'ui']);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain('FAIL  default/light/more  text on surface');
+    expect(check.stderr).toContain('needs 7:1');
+    expect(check.stderr).not.toContain('default/light  text');
+  });
+
+  it('checks standard contrast alone in a stylesheet from before more contrast', () => {
+    library({ ...ONE_PALETTE, 'styles/_semantic.scss': MODE });
+    const check = run(['check-contrast', 'ui']);
+    expect(check.status).toBe(0);
+    expect(check.stdout).toContain('× 1 contrast level(s)');
+    expect(check.stdout).toContain('only standard contrast was checked');
   });
 });
 

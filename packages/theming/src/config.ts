@@ -1,6 +1,12 @@
 /** `system` follows the OS; the other two override it in both directions. */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+/**
+ * `system` follows the OS's `prefers-contrast: more`; `standard` and `more`
+ * override it in both directions, as a mode does.
+ */
+export type ThemeContrast = 'system' | 'standard' | 'more';
+
 /** One palette: the name its stylesheet block is keyed by, and what a person picks it by. */
 export interface Palette {
   readonly id: string;
@@ -49,13 +55,18 @@ export interface ThemeConfig {
 }
 
 /**
- * The `localStorage` keys a prefix gives: `ui` → `ui.theme-mode` and
- * `ui.theme-palette`. The one definition of them, which the generator's
- * before-paint script is checked against.
+ * The `localStorage` keys a prefix gives: `ui` → `ui.theme-mode`,
+ * `ui.theme-palette` and `ui.theme-contrast`. The one definition of them, which
+ * the generator's before-paint script is checked against.
  */
 export function themeStorageKeys(prefix: string): {
   readonly mode: string;
   readonly palette: string;
+  readonly contrast: string;
 } {
-  return { mode: `${prefix}.theme-mode`, palette: `${prefix}.theme-palette` };
+  return {
+    mode: `${prefix}.theme-mode`,
+    palette: `${prefix}.theme-palette`,
+    contrast: `${prefix}.theme-contrast`,
+  };
 }

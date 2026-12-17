@@ -1234,6 +1234,22 @@ describe('ui-lib', () => {
     expect(index).toContain("[data-palette='#{$name}']");
   });
 
+  it('layers more contrast over each mode, by attribute and by the OS preference', () => {
+    const semantic = tree.readContent('/projects/ui/src/styles/_semantic.scss');
+    // The mixin `check:contrast` looks for, and the selectors the toggle and
+    // the OS reach it by.
+    expect(semantic).toContain('@mixin more-contrast($palette, $index)');
+    expect(semantic).toContain('@media (prefers-contrast: more)');
+    expect(semantic).toContain("&[data-contrast='more'][data-theme='dark']");
+    expect(semantic).toContain(":not([data-contrast='standard'])");
+    // Every pairing has its own level at more contrast.
+    const table = tree.readContent('/projects/ui/src/config/contrast.ts');
+    expect(table.match(/min: /g)?.length).toBe(table.match(/more: /g)?.length);
+    // Storybook's toolbar writes the same attribute.
+    const preview = tree.readContent('/projects/ui/.storybook/preview.ts');
+    expect(preview).toContain("root.setAttribute('data-contrast', contrast);");
+  });
+
   it('retrofits the token import onto an app that predates the library', () => {
     expect(tree.readContent('/projects/shop/web/src/styles.scss')).toContain(
       "@use 'ui/styles' as *;",

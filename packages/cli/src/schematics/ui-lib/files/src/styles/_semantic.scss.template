@@ -31,6 +31,25 @@ $surface-tokens: (
   'text-inverse': (0, 950),
 );
 
+/// What more contrast changes, as name: (light-step, dark-step) against the
+/// active palette. Every other surface token keeps its step from the table
+/// above.
+///
+/// Text goes to the ends of the ramp, and secondary text and interactive
+/// boundaries move two steps further from the surface. In dark mode the
+/// surfaces themselves go darker, because the coloured text a page puts on a
+/// card (`accent-strong`, `danger-strong`) stops at the 300 step and needs the
+/// room. `check:contrast` holds this table to the `more` levels in
+/// `src/config/contrast.ts`.
+$more-contrast-tokens: (
+  'surface': (0, 1000),
+  'surface-raised': (0, 950),
+  'border': (400, 600),
+  'border-strong': (700, 300),
+  'text': (1000, 0),
+  'text-muted': (700, 200),
+);
+
 /// Accents read from the status ramps, which do not flip with the palette.
 $status-tokens: ('success', 'warning', 'danger', 'info');
 
@@ -85,12 +104,40 @@ $status-tokens: ('success', 'warning', 'danger', 'info');
   --on-accent: #{ref.palette($palette, 0)};
 }
 
+/// Emits what more contrast changes in one mode, over what `mode` emitted.
+/// `$index` is 1 for light, 2 for dark.
+///
+/// Public for the same reason as `mode`: `check:contrast` compiles the two
+/// together to read the tokens a visitor who asked for more contrast gets, and
+/// checks them only where this mixin exists.
+@mixin more-contrast($palette, $index) {
+  @each $name, $steps in $more-contrast-tokens {
+    --#{$name}: #{ref.palette($palette, list.nth($steps, $index))};
+  }
+
+  // Fills go to the 700 step, which carries white text at 7:1 in every ramp.
+  // The `-strong` steps already contrast that much with the page.
+  @each $name in $status-tokens {
+    --#{$name}: #{ref.status($name, 700)};
+  }
+  --accent: #{ref.accent($palette, 700)};
+}
+
 /// Applies the token set for `$palette` to the current selector.
 ///
 /// `:root` gets light, `[data-theme='dark']` gets dark, and the
-/// `prefers-color-scheme` block covers users who never touch a toggle. The
+/// `prefers-color-scheme` block covers users who never touch a toggle;
+/// `prefers-contrast` does the same for contrast. The
 /// explicit attribute wins over the media query in both directions, so a
 /// toggle can force light on a dark-mode device.
+///
+/// More contrast is layered over whichever mode is active. It comes from
+/// `[data-contrast='more']`, or from `prefers-contrast: more` while
+/// `data-contrast` is not `standard`, and the mode from the attribute or the
+/// media query in the same way, so the four ways the two combine are each
+/// spelled out, once per mode. Every one of those selectors carries two
+/// attribute tests to the mode's one, so it wins over the mode's own block
+/// whatever the order.
 ///
 /// The palette is a *build-time* argument and the mode is a *runtime* one, which
 /// is why they are spelled differently in the output: `index.scss` calls this
@@ -108,6 +155,48 @@ $status-tokens: ('success', 'warning', 'danger', 'info');
 
   &[data-theme='dark'] {
     @include mode($palette, 2);
+  }
+
+  @media (prefers-contrast: more) {
+    @media (prefers-color-scheme: light) {
+      &:not([data-contrast='standard']):not([data-theme='dark']) {
+        @include more-contrast($palette, 1);
+      }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      &:not([data-contrast='standard']):not([data-theme='light']) {
+        @include more-contrast($palette, 2);
+      }
+    }
+
+    &:not([data-contrast='standard'])[data-theme='light'] {
+      @include more-contrast($palette, 1);
+    }
+
+    &:not([data-contrast='standard'])[data-theme='dark'] {
+      @include more-contrast($palette, 2);
+    }
+  }
+
+  @media (prefers-color-scheme: light) {
+    &[data-contrast='more']:not([data-theme='dark']) {
+      @include more-contrast($palette, 1);
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &[data-contrast='more']:not([data-theme='light']) {
+      @include more-contrast($palette, 2);
+    }
+  }
+
+  &[data-contrast='more'][data-theme='light'] {
+    @include more-contrast($palette, 1);
+  }
+
+  &[data-contrast='more'][data-theme='dark'] {
+    @include more-contrast($palette, 2);
   }
 }
 

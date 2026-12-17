@@ -30,6 +30,7 @@ const KEYS = themeStorageKeys('<%= prefix %>');
  * in each app's `index.html`, reads the same keys.
  */
 export const THEME_MODE_KEY = KEYS.mode;
+export const THEME_CONTRAST_KEY = KEYS.contrast;
 export const THEME_PALETTE_KEY = KEYS.palette;
 
 /** Theme switching for an application. */
@@ -38,4 +39,4 @@ export function provideTheme(): EnvironmentProviders {
 }
 
 export { ThemeService } from '@angular-capacitor-workspace/theming';
-export type { ThemeMode } from '@angular-capacitor-workspace/theming';
+export type { ThemeContrast, ThemeMode } from '@angular-capacitor-workspace/theming';

@@ -52,15 +52,17 @@ npm run watch:libs
 ### Theming
 
 Every app's `styles.scss` pulls in the design system's tokens, so every app
-gets light and dark for free — a visitor's `prefers-color-scheme` decides,
-in CSS, with nothing to wire up.
+gets light, dark and more contrast for free — a visitor's
+`prefers-color-scheme` and `prefers-contrast` decide, in CSS, with nothing to
+wire up.
 
-The stylesheet also declares every palette in both modes, keyed off two
-attributes on `<html>`:
+The stylesheet also declares every palette in both modes, with more contrast
+in each, keyed off three attributes on `<html>`:
 
 | Attribute | Values | Effect |
 | --------- | ------ | ------ |
 | `data-theme` | `light`, `dark`, or absent | Forces a colour scheme. Absent means "follow the OS." |
+| `data-contrast` | `standard`, `more`, or absent | Forces a contrast level. Absent means "follow the OS." |
 | `data-palette` | A palette name | Picks a palette. Absent means `default`. |
 
 Whatever sets them gets every combination for free — nothing re-renders, and
@@ -78,7 +80,7 @@ To add a palette:
 1. Declare its colours in `$palettes` in `<%= libRoot %>/src/styles/_ref.scss`,
    and its id and label in `<%= libRoot %>/src/config/palettes.ts`, which
    Storybook's toolbar and the theme toggle are built from.
-2. Check it against WCAG, in light and dark:
+2. Check it against WCAG, in light and dark, at both contrast levels:
 
    ```bash
    npm run check:contrast

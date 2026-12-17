@@ -17,9 +17,10 @@ $ramp-steps: (0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950, 1000);
 ///
 /// Every palette carries the same step keys, so switching one for another is an
 /// attribute change and nothing else. `check:contrast` finds them by
-/// parsing this map, and checks every one of them in both modes — a palette
-/// added here is a palette that is verified, and one that fails the check fails
-/// the build rather than shipping unreadable text.
+/// parsing this map, and checks every one of them in both modes and at both
+/// contrast levels — a palette added here is a palette that is verified, and
+/// one that fails the check fails the build rather than shipping unreadable
+/// text.
 ///
 /// Steps 0 and 1000 are pure white and black in every palette on purpose: 0 is
 /// what `--on-accent` resolves to, and white on the accent ramps below is the

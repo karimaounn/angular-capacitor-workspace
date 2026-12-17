@@ -1,7 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PALETTES } from '../../config/palettes';
-import { provideTheme, THEME_MODE_KEY, THEME_PALETTE_KEY, ThemeService } from './theme';
+import {
+  provideTheme,
+  THEME_CONTRAST_KEY,
+  THEME_MODE_KEY,
+  THEME_PALETTE_KEY,
+  ThemeService,
+} from './theme';
 import { ThemeToggle } from './theme-toggle';
 
 describe('ThemeToggle', () => {
@@ -9,6 +15,7 @@ describe('ThemeToggle', () => {
 
   beforeEach(async () => {
     localStorage.removeItem(THEME_MODE_KEY);
+    localStorage.removeItem(THEME_CONTRAST_KEY);
     localStorage.removeItem(THEME_PALETTE_KEY);
     await TestBed.configureTestingModule({
       imports: [ThemeToggle],
@@ -20,11 +27,22 @@ describe('ThemeToggle', () => {
 
   afterEach(() => {
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-contrast');
     document.documentElement.removeAttribute('data-palette');
   });
 
   function radios(): HTMLInputElement[] {
     return [...fixture.nativeElement.querySelectorAll('input[type="radio"]')];
+  }
+
+  /** The `<select>` labelled `label`. */
+  function picker(label: string): HTMLSelectElement | null {
+    const labels = [...fixture.nativeElement.querySelectorAll('label')] as HTMLLabelElement[];
+    return (
+      labels
+        .find((element) => element.querySelector('span')?.textContent?.trim() === label)
+        ?.querySelector('select') ?? null
+    );
   }
 
   it('offers system alongside light and dark, with system selected', () => {
@@ -55,7 +73,7 @@ describe('ThemeToggle', () => {
 
   it('applies the palette a user picks', () => {
     const other = PALETTES.find((option) => option.id !== 'default')!;
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+    const select = picker('Palette')!;
 
     select.value = other.id;
     select.dispatchEvent(new Event('change'));
@@ -70,13 +88,11 @@ describe('ThemeToggle', () => {
     TestBed.inject(ThemeService).palette.set(other.id);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.querySelector('select') as HTMLSelectElement).value).toBe(
-      other.id,
-    );
+    expect(picker('Palette')!.value).toBe(other.id);
   });
 
   it('offers every palette the stylesheet declares', () => {
-    const options = [...fixture.nativeElement.querySelectorAll('option')] as HTMLOptionElement[];
+    const options = [...picker('Palette')!.options];
     expect(options.map((option) => option.value)).toEqual(PALETTES.map((option) => option.id));
   });
 
@@ -84,8 +100,39 @@ describe('ThemeToggle', () => {
     fixture.componentRef.setInput('palettes', false);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    expect(picker('Palette')).toBeNull();
+    expect(picker('Contrast')).not.toBeNull();
     expect(radios()).toHaveLength(3);
+  });
+
+  it('offers system, standard and more contrast, with system selected', () => {
+    const select = picker('Contrast')!;
+    expect([...select.options].map((option) => option.value)).toEqual([
+      'system',
+      'standard',
+      'more',
+    ]);
+    expect(select.value).toBe('system');
+  });
+
+  it('applies the contrast a user picks', () => {
+    const select = picker('Contrast')!;
+
+    select.value = 'more';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(TestBed.inject(ThemeService).contrast()).toBe('more');
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+  });
+
+  it('hides the contrast picker when asked', () => {
+    fixture.componentRef.setInput('contrast', false);
+    fixture.detectChanges();
+
+    expect(picker('Contrast')).toBeNull();
+    expect(picker('Palette')).not.toBeNull();
   });
 
   it('keeps the radios reachable by keyboard', () => {

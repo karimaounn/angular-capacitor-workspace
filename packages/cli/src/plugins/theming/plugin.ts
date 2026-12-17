@@ -18,10 +18,11 @@ function installed(workspace: WorkspaceView): boolean {
 }
 
 /**
- * Theme switching: a colour-scheme and palette toggle in every app's header.
+ * Theme switching: a colour-scheme, contrast and palette toggle in every app's
+ * header.
  *
- * The design system already declares every palette in light and dark, keyed
- * off two attributes on `<html>`. This is the runtime that lets a visitor
+ * The design system already declares every palette in light and dark, with
+ * more contrast in each, keyed off three attributes on `<html>`. This is the runtime that lets a visitor
  * choose — `ThemeService`, the toggle, and the inline script that applies the
  * stored choice before the first paint. Apps only: a prerendered site's HTML is
  * served to everyone, so nothing may write one visitor's theme into it.

@@ -63,18 +63,18 @@ ng generate @angular-capacitor-workspace/cli:auth
 ng generate @angular-capacitor-workspace/cli:packages cdk
 ```
 
-| Schematic   | Emits                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | tsconfig paths, Playwright base, house rules, README, CI workflow                                                    |
-| `app`       | a client-rendered app at `projects/<name>/web`, a starter shell, room for a `mobile/` sibling                        |
-| `marketing` | a prerendered static site with per-page SEO tags, a 404 page and postbuild checks                                    |
-| `ui-lib`    | `@angular/build:library`, Storybook (Vite), browser-mode Vitest, SCSS layering, palettes in light and dark, contrast |
-| `theming`   | `ThemeService`, a colour-scheme and palette toggle in every app's header, applied before the first paint             |
-| `mobile`    | a Capacitor sibling registered as its own npm workspace member                                                       |
-| `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                                     |
-| `i18n`      | runtime translation in the design system, catalogs per app, one prerendered build per locale per site                |
-| `auth`      | sign-in screens, a session, route guards and an HTTP interceptor in every app, with Amazon Cognito                   |
-| `packages`  | curated packages — the CDK, Angular Aria, a service worker — at ranges resolved against the Angular line             |
+| Schematic   | Emits                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `workspace` | tsconfig paths, Playwright base, house rules, README, CI workflow                                                                          |
+| `app`       | a client-rendered app at `projects/<name>/web`, a starter shell, room for a `mobile/` sibling                                              |
+| `marketing` | a prerendered static site with per-page SEO tags, a 404 page and postbuild checks                                                          |
+| `ui-lib`    | `@angular/build:library`, Storybook (Vite), browser-mode Vitest, SCSS layering, palettes in light and dark, more contrast, contrast checks |
+| `theming`   | `ThemeService`, a colour-scheme, contrast and palette toggle in every app's header, applied before the first paint                         |
+| `mobile`    | a Capacitor sibling registered as its own npm workspace member                                                                             |
+| `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                                                           |
+| `i18n`      | runtime translation in the design system, catalogs per app, one prerendered build per locale per site                                      |
+| `auth`      | sign-in screens, a session, route guards and an HTTP interceptor in every app, with Amazon Cognito                                         |
+| `packages`  | curated packages — the CDK, Angular Aria, a service worker — at ranges resolved against the Angular line                                   |
 
 `ng generate @angular-capacitor-workspace/cli:<schematic> --help` lists every
 option, including ones not shown above: `--prefix` and `--port` on `app` and
@@ -121,20 +121,22 @@ workspace that has them, and nothing generated needs editing to configure them.
 
 ### Theming
 
-A workspace with a `ui-lib` gets light, dark and three palettes, and every app
-generated after it opens on a starter screen that demonstrates them.
+A workspace with a `ui-lib` gets light, dark, more contrast and three palettes,
+and every app generated after it opens on a starter screen that demonstrates
+them.
 
-The mechanism is two attributes on `<html>` — `data-theme` (`light`, `dark`, or
-absent for "follow the OS") and `data-palette`. Every combination is declared in
-the stylesheet up front, so switching either is an attribute write: no
-re-render, and no component that has to know a theme exists. Storybook's
-toolbar drives them for the stories.
+The mechanism is three attributes on `<html>` — `data-theme` (`light`, `dark`,
+or absent for "follow the OS"), `data-contrast` (`standard`, `more`, or absent
+for "follow `prefers-contrast`") and `data-palette`. Every combination is
+declared in the stylesheet up front, so switching any of them is an attribute
+write: no re-render, and no component that has to know a theme exists.
+Storybook's toolbar drives them for the stories.
 
 The palettes are the design system's `src/config/palettes.ts` — an id and a
 label each, with their colours in `_ref.scss` — and the Storybook toolbar is
 built from it. The `theming` plugin lets visitors choose, and `create` adds it
 with the library unless you pass `--no-theming`. `ThemeService`, from
-`@angular-capacitor-workspace/theming`, owns the two attributes and the stored
+`@angular-capacitor-workspace/theming`, owns the three attributes and the stored
 preference, and each app's `app.config.ts` has `provideTheme()` for it;
 `<ui-theme-toggle>` is the control, in every app's header; and each app's
 `index.html` carries a small inline script that applies the stored value before
@@ -144,12 +146,13 @@ colour scheme and nothing is stored.
 The colour that travels with a palette is `--accent`, which is deliberately not
 `--info`: a theme should change the brand, not restyle informational messages.
 `npm run check:contrast` compiles the real Sass and checks every declared
-pairing in every palette in both modes, so adding a palette that fails WCAG
-fails the build rather than shipping.
+pairing in every palette in both modes, at both contrast levels — `min` (AA)
+with the standard steps and `more` (AAA for text) with the more-contrast ones —
+so adding a palette that fails WCAG fails the build rather than shipping.
 
 A marketing site imports the tokens but carries no toggle and no script. A
-prerendered page is written once and served to everyone, so light and dark are
-left to `prefers-color-scheme` in CSS — the only mechanism that survives being
+prerendered page is written once and served to everyone, so light, dark and
+more contrast are left to `prefers-color-scheme` and `prefers-contrast` in CSS — the only mechanism that survives being
 cached at the edge.
 
 Without `--ui-lib`, an app gets the same shell in system colours and nothing to

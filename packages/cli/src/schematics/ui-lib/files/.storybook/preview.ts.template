@@ -57,16 +57,17 @@ const preview: Preview = {
     docs: { container: ThemedDocsContainer },
   },
 
-  // Both toolbars drive the same two attributes the tokens key off — the two
+  // The toolbars drive the same three attributes the tokens key off — the three
   // `ThemeService` writes in an application with theme switching — so a story
-  // viewed in dark mode, or in another palette, is rendered by exactly the
-  // mechanism production uses rather than by a Storybook-only approximation. The colour
-  // scheme also themes Storybook itself: the docs page through the container
-  // above, the manager through `manager.ts`.
+  // viewed in dark mode, with more contrast or in another palette, is rendered
+  // by exactly the mechanism production uses rather than by a Storybook-only
+  // approximation. The colour scheme also themes Storybook itself: the docs
+  // page through the container above, the manager through `manager.ts`.
   //
-  // `system` is the default, as it is for `ThemeService`, and is expressed the
-  // same way: by removing `data-theme` so the stylesheet's
-  // `prefers-color-scheme` block governs.
+  // `system` is the default for the scheme and the contrast, as it is for
+  // `ThemeService`, and is expressed the same way: by removing `data-theme` or
+  // `data-contrast` so the stylesheet's `prefers-color-scheme` or
+  // `prefers-contrast` block governs.
   //
   // The palettes come from the design system's own config, which is plain
   // data, so this stays one list with the stylesheet: `check:contrast` fails
@@ -81,6 +82,19 @@ const preview: Preview = {
           { value: 'system', title: 'System' },
           { value: 'light', title: 'Light' },
           { value: 'dark', title: 'Dark' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    contrast: {
+      description: 'Contrast',
+      defaultValue: 'system',
+      toolbar: {
+        icon: 'contrast',
+        items: [
+          { value: 'system', title: 'System contrast' },
+          { value: 'standard', title: 'Standard contrast' },
+          { value: 'more', title: 'More contrast' },
         ],
         dynamicTitle: true,
       },
@@ -104,6 +118,12 @@ const preview: Preview = {
         root.setAttribute('data-theme', theme);
       } else {
         root.removeAttribute('data-theme');
+      }
+      const contrast = context.globals['contrast'] as string;
+      if (contrast === 'standard' || contrast === 'more') {
+        root.setAttribute('data-contrast', contrast);
+      } else {
+        root.removeAttribute('data-contrast');
       }
       root.setAttribute('data-palette', context.globals['palette'] as string);
       return story();

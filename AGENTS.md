@@ -501,6 +501,14 @@ None of these is caught by the compiler. The ones marked _tested_ fail
   does not tree-shake it out. Cognito's SDK also needs Node's `global`, which
   the loader defines first; a page that loaded it any other way would throw
   before Angular starts. Only the `full` matrix row's e2e suite boots one.
+- **More contrast** is the `more-contrast` mixin in the `ui-lib` template's
+  `_semantic.scss`, which `check-contrast` (`src/cli/contrast.ts`) layers over
+  `mode` and finds by name, checking the `more` level only where it exists;
+  the selectors in its `theme` mixin, which read `data-contrast` as
+  `ThemeService` and the before-paint script in `applyBeforePaint` write it;
+  and the `more` level of each pairing in `src/config/contrast.ts`. Renaming
+  the mixin makes the checker skip more contrast quietly (_tested_ in
+  `cli.spec.ts` against the real template).
 - **The locale key and negotiation** live in two places: `initialLocale()` in
   `packages/i18n/src/translation.ts`, reading the key the binding passes, and
   the no-FOUC script in `noFoucScript` (`plugins/i18n/index.ts`), which writes

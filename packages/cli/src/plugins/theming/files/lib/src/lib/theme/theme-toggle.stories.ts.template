@@ -23,7 +23,7 @@ type Story = StoryObj<ThemeToggle>;
 
 export const Default: Story = {};
 
-/** Colour scheme only, for a shell that does not offer palettes. */
+/** Colour scheme only, for a shell that offers neither contrast nor palettes. */
 export const SchemeOnly: Story = {
-  args: { palettes: false } as never,
+  args: { palettes: false, contrast: false } as never,
 };

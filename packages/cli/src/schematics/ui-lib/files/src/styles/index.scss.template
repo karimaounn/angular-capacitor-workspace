@@ -23,9 +23,10 @@
   }
 
   // And one block per palette, keyed by the attribute `ThemeService` writes on
-  // `<html>`. Each carries its own light and dark values, so switching palette
-  // and switching mode stay independent: `[data-palette='sand'][data-theme='dark']`
-  // is a real, generated combination and not an accident of cascade order.
+  // `<html>`. Each carries its own light and dark values, and its own more
+  // contrast in each, so palette, mode and contrast stay independent:
+  // `[data-palette='sand'][data-theme='dark'][data-contrast='more']` is a real,
+  // generated combination and not an accident of cascade order.
   //
   // Higher specificity than the `:root` above, so the selected palette wins
   // wherever it is set, including for 'default' itself.
