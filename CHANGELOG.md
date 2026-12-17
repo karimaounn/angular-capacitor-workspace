@@ -21,6 +21,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   README, AGENTS.md and CI comment describing the upgrade change for new
   workspaces only.
 
+### Fixed
+
+- **The vite override beneath `@angular/build` moves from `^8.3.3` to
+  `^8.3.7`.** GHSA-p4f5-76q4-ffq7 (critical, 2026-11) lets anyone who can
+  reach a dev server exposed to the network run code on it, in vite
+  8.3.0–8.3.6; 8.3.7 fixes it. Angular 22.2.5–22.2.8 pin vite at exactly
+  8.3.5, and `^8.3.3` let a lockfile keep that copy. Angular 22.3 pins 8.3.8,
+  so a fresh resolve was already clean; this reaches the lockfiles that still
+  hold 22.2. `ng update` or `doctor --fix` rewrites the `^8.3.3` override.
+- **semver is pinned to `^7.8.6` beneath `@angular/build`, `@angular/cli`
+  and, where the webpack Storybook framework still installs it,
+  `@angular-devkit/build-angular`.** GHSA-rfgr-cjwv-66j6 (moderate) is a ReDoS
+  in range parsing in semver 7.0.0–7.8.5. All three pin semver at exactly
+  7.8.5 on the 22.2 line and 7.8.6 from 22.3, so a workspace whose lockfile
+  holds Angular 22.2 kept a nested vulnerable copy under each. The generator's
+  own semver range moves from `^7.6.3` to `^7.8.6` for the same reason.
+  `ng update` or `doctor --fix` adds the overrides; the generator's range
+  arrives with the new version.
+
 ## [22.11.0] — 2026-12-12
 
 ### Changed

@@ -349,16 +349,21 @@ describe('the shipped policy', () => {
     });
   });
 
-  it('pins vite past 8.3.2 under @angular/build, where its builders run', () => {
+  it('pins vite past 8.3.6 and semver past 7.8.5 under @angular/build, where its builders run', () => {
     // Every workspace this generator writes builds with @angular/build, whose
-    // 22.2 line pins vite at exactly 8.3.0. The guard is the builders, so a
-    // tree without that parent is not given an override for it.
+    // 22.2 line pins vite at exactly 8.3.0 or 8.3.5 and semver at exactly
+    // 7.8.5 (verified 2026-12-17). The guard is the builders, so a tree
+    // without that parent is not given an override for it.
     const built = applyPolicy(
       {},
       ctx({ builders: new Set(['@angular/build:application', '@angular/build:unit-test']) }),
       POLICY,
     );
-    expect(built.manifest.overrides?.['@angular/build']).toEqual({ vite: '^8.3.3' });
+    expect(built.manifest.overrides?.['@angular/build']).toEqual({
+      vite: '^8.3.7',
+      semver: '^7.8.6',
+    });
+    expect(built.manifest.overrides?.['@angular/cli']).toEqual({ semver: '^7.8.6' });
 
     const webpack = applyPolicy(
       {},
@@ -366,6 +371,43 @@ describe('the shipped policy', () => {
       POLICY,
     );
     expect(webpack.manifest.overrides?.['@angular/build']).toBeUndefined();
+    expect(webpack.manifest.overrides?.['@angular/cli']).toBeUndefined();
+
+    // The `^8.3.3` that 22.10.0 wrote lets a lockfile keep vite 8.3.5, so it is
+    // rewritten rather than kept, and no retired entry lists it.
+    const earlier = applyPolicy(
+      { overrides: { '@angular/build': { vite: '^8.3.3' } } },
+      ctx({ builders: new Set(['@angular/build:application']) }),
+      POLICY,
+    );
+    expect(earlier.manifest.overrides?.['@angular/build']).toEqual({
+      vite: '^8.3.7',
+      semver: '^7.8.6',
+    });
+    expect(POLICY.retired.filter((entry) => '@angular/build' in entry.spec)).toEqual([]);
+  });
+
+  it('pins semver past 7.8.5 under build-angular only where it is still installed', () => {
+    const storybook = applyPolicy(
+      {},
+      ctx({ builders: new Set(['@storybook/angular:start-storybook']) }),
+      POLICY,
+    );
+    expect(storybook.manifest.overrides?.['@angular-devkit/build-angular']).toEqual({
+      semver: '^7.8.6',
+    });
+
+    const vite = applyPolicy(
+      {},
+      ctx({
+        builders: new Set([
+          '@angular/build:application',
+          '@storybook/angular-vite:start-storybook',
+        ]),
+      }),
+      POLICY,
+    );
+    expect(vite.manifest.overrides?.['@angular-devkit/build-angular']).toBeUndefined();
   });
 
   it('pins undici past 7.30.0 under @scalar/json-magic, where orval brings it', () => {

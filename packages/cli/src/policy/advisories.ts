@@ -16,7 +16,7 @@ import { VERSIONS } from './versions';
  * unverified remedy is indistinguishable from a superstition six months later.
  */
 export const POLICY: Policy = {
-  reviewed: '2026-10-25',
+  reviewed: '2026-12-17',
 
   /**
    * Tier 1 — never installed.
@@ -149,8 +149,9 @@ export const POLICY: Policy = {
       onlyWhen: ['mobile'],
     },
     {
-      spec: { '@angular/build': { vite: '^8.3.3' } },
+      spec: { '@angular/build': { vite: '^8.3.7' } },
       advisories: [
+        'GHSA-p4f5-76q4-ffq7',
         'GHSA-rq7h-c2jc-7f22',
         'GHSA-vfpm-58rq-9qcg',
         'GHSA-9jrq-w75r-8gcw',
@@ -159,30 +160,67 @@ export const POLICY: Policy = {
         'GHSA-587h-7wmj-h5pm',
       ],
       reason:
-        '@angular/build -> vite. The 22.2 line pins vite at exactly 8.3.0, not a ' +
-        'range, so npm cannot move it, and six advisories landed against ' +
-        '8.3.0-8.3.2: files outside `server.fs.allow` served when a project path ' +
-        'matches a system path (GHSA-rq7h-c2jc-7f22), the first bytes of files ' +
-        'outside `server.fs` exposed through `?vite-wasm-instance` ' +
-        '(GHSA-vfpm-58rq-9qcg), cross-origin script execution through custom ' +
-        'middleware (GHSA-9jrq-w75r-8gcw), and three in the bundled launch-editor ' +
-        'on Windows (GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw, ' +
-        'GHSA-587h-7wmj-h5pm). All are fixed in 8.3.3, published 2026-10-06, and ' +
-        'all are the dev server: nothing reaches production output. Every other ' +
-        'parent in the tree (vitest, @storybook/builder-vite, ' +
-        "@analogjs/vite-plugin-angular) already resolves 8.3.5; Angular's pin is " +
-        'the one holding it back, and its own 22.3.0-next.2 moves to 8.3.4, so a ' +
-        'patch of vite is what Angular ships next anyway. Verified 2026-10-22: ' +
-        'the sweep reported the six on every row, the gate having suggested ' +
-        'accepting them because no version satisfies both `8.3.0` and the fix; ' +
-        'with this override every row audits clean, and the `minimal` row ' +
-        'installs, builds and tests. Once a 22.x @angular/build pins >= 8.3.3 ' +
-        'itself and the 22.2 line is old enough not to matter, move this to ' +
-        '`retired`.',
+        '@angular/build -> vite. Angular pins vite at an exact version, not a ' +
+        'range, so npm cannot move it: 8.3.0 on 22.2.0-22.2.4, 8.3.5 on ' +
+        '22.2.5-22.2.8 and 8.3.8 from 22.3.0. Six advisories landed against ' +
+        '8.3.0-8.3.2, fixed in 8.3.3 (2026-10-06), and this override was ' +
+        'written at `^8.3.3` from 22.10.0: files outside `server.fs.allow` served ' +
+        'when a project path matches a system path (GHSA-rq7h-c2jc-7f22), the ' +
+        'first bytes of files outside `server.fs` exposed through ' +
+        '`?vite-wasm-instance` (GHSA-vfpm-58rq-9qcg), cross-origin script ' +
+        'execution through custom middleware (GHSA-9jrq-w75r-8gcw), and three ' +
+        'in the bundled launch-editor on Windows (GHSA-698v-4r3x-3vcv, ' +
+        'GHSA-r825-w8mm-5pxw, GHSA-587h-7wmj-h5pm). Then GHSA-p4f5-76q4-ffq7, ' +
+        'critical, against 8.3.0-8.3.6: a dev server exposed to the network ' +
+        'permits remote code execution. Fixed in 8.3.7 (2026-11-09). `^8.3.3` ' +
+        'lets a lockfile keep the 8.3.5 that Angular 22.2.5-22.2.8 pins, so the ' +
+        'floor of the range is what moved. All of it is the dev server: ' +
+        'nothing reaches production output. Verified 2026-12-17: a lockfile of ' +
+        '@angular/build 22.2.8 with vite locked at 8.3.5 keeps 8.3.5 under ' +
+        '`^8.3.3` and resolves 8.4.4 under `^8.3.7`, which is what a fresh ' +
+        'resolve already gives the shared copy vitest and Storybook use, and ' +
+        'every row audits clean. The policy rewrites the `^8.3.3` shape where ' +
+        'it finds it, so no retired entry lists it. Once the 22.2 line is old ' +
+        'enough not to matter, move this to `retired`.',
       // Where @angular/build runs, which is every workspace this generator has
       // written; the guard is what keeps it from being written somewhere it
       // has no parent.
       onlyWhen: ['@angular/build:*'],
+    },
+    {
+      spec: {
+        '@angular/build': { semver: '^7.8.6' },
+        '@angular/cli': { semver: '^7.8.6' },
+      },
+      advisories: ['GHSA-rfgr-cjwv-66j6'],
+      reason:
+        '@angular/build -> semver and @angular/cli -> semver. A ReDoS in range ' +
+        'parsing, moderate, against semver 7.0.0-7.8.5 and fixed in 7.8.6. ' +
+        'Both packages pin semver at an exact version: 7.8.5 on the 22.2 line, ' +
+        '7.8.6 from 22.3.0. So a workspace whose lockfile holds Angular 22.2 ' +
+        'keeps a nested 7.8.5 under each of them, beside a hoisted 7.8.6 the ' +
+        'rest of the tree resolves. Both are dev-time tools that parse ranges ' +
+        'from manifests, never from a request. Verified 2026-12-17: a lockfile ' +
+        'of both at 22.2.8 reports the advisory three times, and with this ' +
+        'entry the nested copies are gone and the audit is clean. Retire it ' +
+        'with the vite pin above, once the 22.2 line is old enough not to ' +
+        'matter.',
+      // As for vite: @angular/build runs in every workspace this generator has
+      // written, and @angular/cli is in every one of them too.
+      onlyWhen: ['@angular/build:*'],
+    },
+    {
+      spec: { '@angular-devkit/build-angular': { semver: '^7.8.6' } },
+      advisories: ['GHSA-rfgr-cjwv-66j6'],
+      reason:
+        '@angular-devkit/build-angular -> semver, the same advisory and the ' +
+        'same exact pins as the rule above (7.8.5 on 22.2, 7.8.6 from 22.3). ' +
+        'build-angular is in a tree only where the webpack Storybook framework ' +
+        'forces it as a peer (see the prune rule), in workspaces generated ' +
+        'before 2026-10-03.',
+      // Where the prune rule keeps build-angular: the webpack framework's
+      // builders, and build-angular's own.
+      onlyWhen: ['@storybook/angular:*', '@angular-devkit/build-angular:*'],
     },
     {
       spec: { '@scalar/json-magic': { undici: '^7.30.1' } },
