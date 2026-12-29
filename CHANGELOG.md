@@ -40,6 +40,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   toolbar and decorator lines in `.storybook/preview.ts`. Then run
   `npm run check:contrast`.
 
+### Changed
+
+- **The marketing site is called `marketing` by default when `create` asks for
+  its name.** It was `site`, which said nothing about which project it was in a
+  workspace that has apps too. Only the interactive question changes:
+  `--marketing <name>` still takes the name it is given, and existing
+  workspaces are left as they are.
+
 ## [22.12.0] — 2026-12-17
 
 ### Changed

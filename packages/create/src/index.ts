@@ -165,7 +165,7 @@ async function ask(
     // one to a second repository.
     const marketing: MarketingSpec[] = [];
     if (await prompter.confirm('Add a prerendered marketing site?', false)) {
-      marketing.push(await askSite(prompter, 'Name of the first marketing site', 'site'));
+      marketing.push(await askSite(prompter, 'Name of the first marketing site', 'marketing'));
       while (await prompter.confirm('Add another marketing site?', false)) {
         marketing.push(
           await askSite(prompter, `Name of the ${ordinal(marketing.length + 1)} marketing site`),
