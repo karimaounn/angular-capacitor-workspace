@@ -69,8 +69,8 @@ export const VERSIONS = {
 
   // ── End-to-end ──────────────────────────────────────────────────────────
   '@playwright/test': { range: '^1.63.0' },
-  // Added for `playwright.base.ts`, which reads process.env and is type-checked
-  // by each app's e2e script.
+  // Added with the Playwright suites, which each project's e2e script
+  // type-checks with Node's types.
   //
   // Pinned rather than delegated to `latestVersions`. Angular writes the range
   // its own tooling floors at — `^20.17.19` on the 22.1 line — and a generated
@@ -85,10 +85,6 @@ export const VERSIONS = {
       'types ahead of the runtime compile against APIs the engine does not ' +
       'have. Also satisfies vitest 5, which peers `^22.0.0 || >=24.0.0`.',
   },
-  // Injected into each page by the marketing site's accessibility spec. Loaded
-  // as a file rather than through a Playwright wrapper, which would add a
-  // package that exists only to call `axe.run`.
-  'axe-core': { range: '^4.13.0' },
   playwright: {
     range: '^1.63.0',
     constraint: 'Peer of @vitest/browser-playwright; supplies the engines for browser mode.',

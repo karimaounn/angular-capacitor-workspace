@@ -1,3 +1,4 @@
+import { collectBrowserErrors } from '@angular-capacitor-workspace/playwright';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -9,12 +10,7 @@ import { expect, test } from '@playwright/test';
 test('hydrates without errors', async ({ page }) => {
   // A hydration mismatch is logged, not thrown: the page still renders, and
   // only the console says Angular threw the server's markup away.
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-
+  const errors = collectBrowserErrors(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
@@ -45,6 +41,9 @@ test('updates the head on client-side navigation', async ({ page }) => {
 
 test('the skip link moves focus to the content without leaving the page', async ({ page }) => {
   await page.goto('/404');
+  // The link works through its click handler, which exists once Angular has
+  // hydrated the page. It takes each `ngh` attribute off as it does.
+  await expect(page.locator('[ngh]')).toHaveCount(0);
 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();

@@ -26,18 +26,15 @@ async function baseWorkspace(): Promise<UnitTestTree> {
 
 /** A design system, an app with Playwright, and a prerendered site — before theming. */
 async function workspace(prefix?: string): Promise<UnitTestTree> {
-  const base = await runner().runSchematic(
-    'workspace',
-    { uiLib: 'ui', e2e: 'playwright' },
-    await baseWorkspace(),
-  );
+  const base = await runner().runSchematic('workspace', { uiLib: 'ui' }, await baseWorkspace());
   const lib = await runner().runSchematic(
     'ui-lib',
     { name: 'ui', ...(prefix ? { prefix } : {}) },
     base,
   );
-  const app = await runner().runSchematic('app', { name: 'shop', e2e: 'playwright' }, lib);
-  return runner().runSchematic('marketing', { name: 'site' }, app);
+  const app = await runner().runSchematic('app', { name: 'shop' }, lib);
+  const tested = await runner().runSchematic('e2e', {}, app);
+  return runner().runSchematic('marketing', { name: 'site' }, tested);
 }
 
 describe('theming', () => {

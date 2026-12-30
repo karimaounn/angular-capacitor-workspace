@@ -55,6 +55,7 @@ export interface GenerateOptions {
    */
   theming?: boolean;
   codegen?: 'orval' | false;
+  /** End-to-end tests: a Playwright suite in every app and site. */
   e2e?: 'playwright' | false;
   /**
    * Curated packages to wire in, by catalog id — `['cdk']`. See src/catalog.ts;
@@ -150,7 +151,6 @@ export function featuresFor(options: GenerateOptions): Set<string> {
     // devkit's core and architect packages.
     features.add('storybook');
   }
-  if (options.e2e) features.add(`e2e:${options.e2e}`);
 
   for (const app of apps) {
     for (const platform of app.mobile ?? []) {
@@ -361,7 +361,6 @@ async function runOverlay(
     {
       schematic: 'workspace',
       options: {
-        e2e: options.e2e ?? false,
         uiLib: options.uiLib || undefined,
         mobile: apps.some((app) => (app.mobile ?? []).length > 0),
         selfSpec: options.selfSpec,
@@ -379,7 +378,7 @@ async function runOverlay(
   for (const app of apps) {
     steps.push({
       schematic: 'app',
-      options: { name: app.name, mobile: app.mobile ?? [], e2e: options.e2e ?? false },
+      options: { name: app.name, mobile: app.mobile ?? [] },
     });
   }
 
@@ -388,7 +387,6 @@ async function runOverlay(
       schematic: 'marketing',
       options: {
         name: site.name,
-        e2e: options.e2e ?? false,
         // Omitted rather than defaulted, so the placeholder lives in the
         // schema alone and a site without an origin is told apart from one
         // that was given the placeholder on purpose.

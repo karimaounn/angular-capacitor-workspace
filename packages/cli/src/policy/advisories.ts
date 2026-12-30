@@ -271,8 +271,9 @@ export const POLICY: Policy = {
       reason:
         'Angular writes @types/node itself whenever a project has a server ' +
         "target — `^20.17.19` on the 22.1 line, its own tooling's floor — and it " +
-        'does so after this overlay has run, so the pin in schematics/workspace ' +
-        'is not the last word. A generated workspace declares `node >= 24.8.0`, ' +
+        'does so on its own, so the pin the e2e plugin adds, which keeps a range ' +
+        'that is already there, is not the last word. A generated workspace ' +
+        'declares `node >= 24.8.0`, ' +
         'so those are types for a Node it refuses to run, and vitest 5 peers ' +
         '`@types/node: ^22.0.0 || >=24.0.0`, which `^20` cannot satisfy: the ' +
         'install failed ERESOLVE and nothing was written. The policy runs after ' +

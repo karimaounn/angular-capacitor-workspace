@@ -55,6 +55,7 @@ whether or not this invocation knows about it.
 ng generate @angular-capacitor-workspace/cli:app shop --mobile android
 ng generate @angular-capacitor-workspace/cli:marketing site --origin https://example.org
 ng generate @angular-capacitor-workspace/cli:ui-lib ui --prefix acme
+ng generate @angular-capacitor-workspace/cli:e2e
 ng generate @angular-capacitor-workspace/cli:theming
 ng generate @angular-capacitor-workspace/cli:mobile shop --platforms ios
 ng generate @angular-capacitor-workspace/cli:codegen
@@ -65,10 +66,11 @@ ng generate @angular-capacitor-workspace/cli:packages cdk
 
 | Schematic   | Emits                                                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `workspace` | tsconfig paths, Playwright base, house rules, README, CI workflow                                                                          |
+| `workspace` | tsconfig paths, house rules, README, CI workflow                                                                                           |
 | `app`       | a client-rendered app at `projects/<name>/web`, a starter shell, room for a `mobile/` sibling                                              |
 | `marketing` | a prerendered static site with per-page SEO tags, a 404 page and postbuild checks                                                          |
 | `ui-lib`    | `@angular/build:library`, Storybook (Vite), browser-mode Vitest, SCSS layering, palettes in light and dark, more contrast, contrast checks |
+| `e2e`       | a Playwright suite in every app and site: a boot check and an AXE audit of every reachable page, on settings the workspace shares          |
 | `theming`   | `ThemeService`, a colour-scheme, contrast and palette toggle in every app's header, applied before the first paint                         |
 | `mobile`    | a Capacitor sibling registered as its own npm workspace member                                                                             |
 | `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                                                           |
@@ -86,7 +88,7 @@ every script it creates, so that table lists what the workspace can run.
 
 ### Hosts and plugins
 
-`app`, `marketing` and `ui-lib` are hosts: they create projects. `theming`,
+`app`, `marketing` and `ui-lib` are hosts: they create projects. `e2e`, `theming`,
 `codegen`, `i18n`, `auth` and `packages` are plugins: they extend the projects that
 exist, and every project generated after them. Add translation to a workspace
 with three apps and all three are translated; generate a fourth afterwards and
@@ -116,8 +118,38 @@ a workspace keeps:
 - what you restyle — the language picker, the theme toggle, the showcases, the
   sign-in screens — which is yours.
 
+The `e2e` plugin works the same way, for code that runs beside your apps rather
+than in them: [`@angular-capacitor-workspace/playwright`](../playwright/README.md)
+is a dev dependency, `playwright.base.ts` at the root holds your settings, and
+the specs are yours.
+
 So `npm update` changes how translation, theming and sign-in work in every
 workspace that has them, and nothing generated needs editing to configure them.
+
+### End-to-end tests
+
+`--e2e playwright`, or `ng generate @angular-capacitor-workspace/cli:e2e`, gives
+every app and site a Playwright suite in its own `e2e/` directory. Each has a
+check that the project boots without a browser error, and an AXE audit of every
+page reachable by following links from the home page, in light and dark. The
+`theming`, `i18n` and `auth` plugins add a suite of their own to a project that
+has Playwright, and a site has more of its own (see
+[Marketing site](#marketing-site)).
+
+```bash
+npx playwright install chromium   # once per machine
+npm run e2e                       # every suite, or name a project
+```
+
+A suite runs against its project's dev server. What every suite shares goes in
+`playwright.base.ts`, which takes anything Playwright's own config does, over
+defaults from
+[`@angular-capacitor-workspace/playwright`](../playwright/README.md).
+
+Added to a workspace that already has theming, translation or sign-in, it writes
+none of those plugins' suites, since they test the starter page an app has
+usually replaced by then. Run the plugin again to have its suite:
+`ng generate @angular-capacitor-workspace/cli:theming --apps shop`.
 
 ### Theming
 

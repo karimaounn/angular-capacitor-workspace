@@ -24,13 +24,14 @@ export interface NgAddOptions {
 export function ngAdd(options: NgAddOptions = {}): Rule {
   return chain([
     schematic('workspace', {
-      e2e: options.e2e ?? false,
       uiLib: options.uiLib,
       mobile: false,
       // The project's README, house rules and CI are its own.
       keepExisting: true,
     }),
     options.uiLib ? schematic('ui-lib', { name: options.uiLib }) : noop(),
+    // First of the plugins, as in the registry: theming adds a suite of its own.
+    options.e2e ? schematic('e2e', {}) : noop(),
     // Into the library only, and into an existing app only where it has the
     // shell this collection generates: a header to put the toggle in.
     options.uiLib && options.theming !== false ? schematic('theming', {}) : noop(),

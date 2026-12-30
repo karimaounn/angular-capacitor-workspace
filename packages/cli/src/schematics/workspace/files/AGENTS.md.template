@@ -64,8 +64,6 @@ the hook rather than `npm run build:libs`: the root `npm run build` and
 - Component tests for the design system run in **browser mode** against a real
   engine, not jsdom. A component library whose tests never touch a layout
   engine has not been tested.
-- End-to-end tests are Playwright, one config per app delegating to
-  `playwright.base.ts`.
 - Prefer testing behaviour through the rendered DOM over asserting on component
   internals. Queries by role and label survive refactors; queries by CSS class
   do not.

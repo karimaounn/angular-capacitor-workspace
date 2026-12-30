@@ -42,6 +42,7 @@ export const OWN_PACKAGE = '@angular-capacitor-workspace/cli';
 export const RUNTIME_PACKAGES = {
   auth: '@angular-capacitor-workspace/auth',
   i18n: '@angular-capacitor-workspace/i18n',
+  playwright: '@angular-capacitor-workspace/playwright',
   theming: '@angular-capacitor-workspace/theming',
 } as const;
 

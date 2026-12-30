@@ -1,0 +1,15 @@
+import { auditReachablePages } from '@angular-capacitor-workspace/playwright';
+import { expect, test } from '@playwright/test';
+
+/**
+ * AXE against every page reachable by following links from these two, in both
+ * colour schemes, so a new page is covered as soon as something links to it —
+ * and a page nothing links to is one crawlers cannot find either. Component
+ * tests cover components in isolation; this covers the pages around them.
+ */
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`every page passes AXE in the ${colorScheme} scheme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    expect(await auditReachablePages(page, { from: ['/', '/404'] })).toEqual({});
+  });
+}

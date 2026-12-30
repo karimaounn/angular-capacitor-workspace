@@ -6,12 +6,12 @@
  *   npm run bump -- minor
  *   npm run bump -- patch --dry-run
  *
- * There are eight places, and a release needs all eight: the version in each
- * of the six manifests — the root, the generator, `/create` and the three
+ * There are nine places, and a release needs all nine: the version in each
+ * of the seven manifests — the root, the generator, `/create` and the four
  * runtime packages — the exact `@angular-capacitor-workspace/cli` pin in
  * `/create`, and the changelog's `## [Unreleased]` heading with the two link
  * definitions at the foot of the file. A release that ships an `ng update`
- * migration has a ninth: that migration's `version`. Every release moves the
+ * migration has a tenth: that migration's `version`. Every release moves the
  * `dependency-policy` migration's.
  *
  * Every one of them is already checked, but late. `test/release-line.spec.ts`
@@ -38,6 +38,7 @@ const create = 'packages/create/package.json';
 const runtime = [
   'packages/auth/package.json',
   'packages/i18n/package.json',
+  'packages/playwright/package.json',
   'packages/theming/package.json',
 ];
 const migrations = 'packages/cli/src/migrations.json';

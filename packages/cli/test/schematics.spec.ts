@@ -137,15 +137,20 @@ function buildStyles(tree: UnitTestTree, project: string): string[] {
   );
 }
 
+/** An empty workspace with the e2e plugin, which gives each project generated in it a suite. */
+async function withPlaywright(): Promise<UnitTestTree> {
+  const base = await runner().runSchematic('workspace', {}, await baseWorkspace());
+  return runner().runSchematic('e2e', {}, base);
+}
+
 describe('workspace overlay', () => {
   let tree: UnitTestTree;
 
   beforeAll(async () => {
-    tree = await runner().runSchematic('workspace', { e2e: 'playwright' }, await baseWorkspace());
+    tree = await runner().runSchematic('workspace', {}, await baseWorkspace());
   });
 
-  it('emits the shared Playwright base, the house rules and a README', () => {
-    expect(tree.files).toContain('/playwright.base.ts');
+  it('emits the house rules and a README', () => {
     expect(tree.files).toContain('/AGENTS.md');
     expect(tree.files).toContain('/README.md');
   });
@@ -179,12 +184,14 @@ describe('workspace overlay', () => {
     // unrendered tag produces a file GitHub rejects, which nobody discovers
     // until they push.
     for (const options of [
-      { e2e: 'playwright', uiLib: 'ui' },
-      { e2e: 'playwright' },
+      { e2e: true, uiLib: 'ui' },
+      { e2e: true },
       { uiLib: 'ui' },
       {},
-    ]) {
-      const rendered = await runner().runSchematic('workspace', options, await baseWorkspace());
+    ] as Array<{ e2e?: boolean; uiLib?: string }>) {
+      const { e2e, ...own } = options;
+      const host = await runner().runSchematic('workspace', own, await baseWorkspace());
+      const rendered = e2e ? await runner().runSchematic('e2e', {}, host) : host;
       const yaml = rendered.readContent('/.github/workflows/ci.yml');
 
       expect(yaml, `options=${JSON.stringify(options)}`).not.toMatch(/<%|%>/);
@@ -196,7 +203,7 @@ describe('workspace overlay', () => {
       expect(jobs, `options=${JSON.stringify(options)}`).toContain('dependencies');
       expect(jobs).toContain('build');
 
-      if (options.e2e === 'playwright') {
+      if (e2e) {
         expect(jobs, `options=${JSON.stringify(options)}`).toContain('e2e');
       } else {
         expect(jobs, `options=${JSON.stringify(options)}`).not.toContain('e2e');
@@ -209,28 +216,6 @@ describe('workspace overlay', () => {
       // still look plausible.
       expect(yaml.match(/runs-on:/g)?.length).toBe(jobs.length);
     }
-  });
-
-  it('omits the Playwright base when e2e is off', async () => {
-    const without = await runner().runSchematic('workspace', {}, await baseWorkspace());
-    expect(without.files).not.toContain('/playwright.base.ts');
-    expect(JSON.parse(without.readContent('/package.json')).devDependencies['@types/node']).toBe(
-      undefined,
-    );
-  });
-
-  it('adds @types/node for the Playwright base, at our range and not Angular’s', () => {
-    // The base reads process.env and the e2e scripts type-check it. Angular
-    // only adds @types/node with a server target, so an app-only workspace
-    // would otherwise fail its first `npm run e2e` on a missing type.
-    //
-    // The range is pinned rather than taken from `latestVersions`, which writes
-    // the floor Angular's own tooling supports: below the Node this workspace
-    // declares, and below the one vitest 5 peers. Delegating it failed the
-    // install ERESOLVE.
-    const devDependencies = JSON.parse(tree.readContent('/package.json')).devDependencies;
-    expect(devDependencies['@types/node']).toBe(VERSIONS['@types/node'].range);
-    expect(devDependencies['@types/node']).not.toBe(latestVersions['@types/node']);
   });
 
   it('creates an empty paths map for libraries to fill', () => {
@@ -248,8 +233,6 @@ describe('workspace overlay', () => {
     // With no library there is no build:libs to run, and telling someone to
     // run it is the first command in the README failing.
     expect(minimal.readContent('/README.md')).not.toContain('build:libs');
-    expect(minimal.readContent('/README.md')).not.toContain('playwright.base.ts');
-    expect(tree.readContent('/README.md')).toContain('playwright.base.ts');
 
     const withLib = await runner().runSchematic(
       'workspace',
@@ -326,12 +309,8 @@ describe('app', () => {
   let tree: UnitTestTree;
 
   beforeAll(async () => {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
-    tree = await runner().runSchematic('app', { name: 'shop', e2e: 'playwright' }, base);
+    const base = await withPlaywright();
+    tree = await runner().runSchematic('app', { name: 'shop' }, base);
   });
 
   it('generates into a web/ subdirectory, leaving room for a mobile sibling', () => {
@@ -411,13 +390,9 @@ describe('app', () => {
   it('adds each README row once, however many apps share the script', async () => {
     // Its own workspace: running a schematic mutates the tree it is given, and
     // `tree` is shared with the tests after this one.
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
-    const one = await runner().runSchematic('app', { name: 'shop', e2e: 'playwright' }, base);
-    const two = await runner().runSchematic('app', { name: 'admin', e2e: 'playwright' }, one);
+    const base = await withPlaywright();
+    const one = await runner().runSchematic('app', { name: 'shop' }, base);
+    const two = await runner().runSchematic('app', { name: 'admin' }, one);
     const table = scriptsTable(two);
     expect(table.match(/\| `npm run e2e \[<project>\]` \|/g)).toHaveLength(1);
     expect(table).toContain('| `npm run e2e admin` |');
@@ -431,7 +406,7 @@ describe('app', () => {
   });
 
   it('gives a second app a different port', async () => {
-    const two = await runner().runSchematic('app', { name: 'admin', e2e: 'playwright' }, tree);
+    const two = await runner().runSchematic('app', { name: 'admin' }, tree);
     const shop = two.readContent('/projects/shop/web/playwright.config.ts');
     const admin = two.readContent('/projects/admin/web/playwright.config.ts');
     const portOf = (text: string) => text.match(/port: (\d+)/)?.[1];
@@ -440,20 +415,12 @@ describe('app', () => {
 
   /** A workspace of its own, with `shop` in it: `tree` has already gained an `admin`. */
   async function withShop(): Promise<UnitTestTree> {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
-    return runner().runSchematic('app', { name: 'shop', e2e: 'playwright' }, base);
+    const base = await withPlaywright();
+    return runner().runSchematic('app', { name: 'shop' }, base);
   }
 
   it('writes the port into angular.json, where ng serve and Playwright agree on it', async () => {
-    const two = await runner().runSchematic(
-      'app',
-      { name: 'admin', e2e: 'playwright' },
-      await withShop(),
-    );
+    const two = await runner().runSchematic('app', { name: 'admin' }, await withShop());
     const projects = JSON.parse(two.readContent('/angular.json')).projects;
     expect(projects['shop'].architect.serve.options.port).toBe(4200);
     expect(projects['admin'].architect.serve.options.port).toBe(4201);
@@ -497,7 +464,7 @@ describe('app', () => {
   it('joins the build chain of a workspace whose apps keep their scripts at the root', async () => {
     // An earlier 22.x wrote `build:<app>` into the root manifest.
     const legacy = withRootScripts(await withShop(), 'shop');
-    const added = await runner().runSchematic('app', { name: 'admin', e2e: 'playwright' }, legacy);
+    const added = await runner().runSchematic('app', { name: 'admin' }, legacy);
     expect(rootScripts(added)['build']).toBe(
       'npm run build:shop && npm run build -w @test-ws/admin',
     );
@@ -546,16 +513,8 @@ describe('app', () => {
   });
 
   it('looks for the root component under the prefix it was generated with', async () => {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
-    const prefixed = await runner().runSchematic(
-      'app',
-      { name: 'shop', prefix: 'acme', e2e: 'playwright' },
-      base,
-    );
+    const base = await withPlaywright();
+    const prefixed = await runner().runSchematic('app', { name: 'shop', prefix: 'acme' }, base);
     expect(prefixed.readContent('/projects/shop/web/e2e/smoke.spec.ts')).toContain(
       "page.locator('acme-root')",
     );
@@ -595,17 +554,9 @@ describe('app, in a workspace that already has a design system', () => {
   });
 
   it('hooks the e2e script too, when the app has one', async () => {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
+    const base = await withPlaywright();
     const withLib = await runner().runSchematic('ui-lib', { name: 'ui' }, base);
-    const withApp = await runner().runSchematic(
-      'app',
-      { name: 'shop', e2e: 'playwright' },
-      withLib,
-    );
+    const withApp = await runner().runSchematic('app', { name: 'shop' }, withLib);
     expect(ownScripts(withApp, 'shop')['pree2e']).toBe('angular-capacitor-workspace prepare');
   });
 
@@ -833,14 +784,10 @@ describe('marketing', () => {
   let tree: UnitTestTree;
 
   beforeAll(async () => {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
+    const base = await withPlaywright();
     tree = await runner().runSchematic(
       'marketing',
-      { name: 'site', origin: 'https://Acme.example/', e2e: 'playwright' },
+      { name: 'site', origin: 'https://Acme.example/' },
       base,
     );
   });
@@ -1023,7 +970,6 @@ describe('marketing', () => {
     expect(tree.files).toContain('/projects/site/web/e2e/a11y.spec.ts');
     expect(tree.files).not.toContain('/projects/site/web/e2e/smoke.spec.ts');
     expect(ownScripts(tree, 'site')['e2e']).toMatch(/^tsc -p e2e\/tsconfig.json && /);
-    expect(JSON.parse(tree.readContent('/package.json')).devDependencies['axe-core']).toBeDefined();
   });
 
   it('documents the site beside it, hosting included', () => {
@@ -1964,22 +1910,10 @@ describe('the project runner', () => {
    * would.
    */
   beforeAll(async () => {
-    const base = await runner().runSchematic(
-      'workspace',
-      { e2e: 'playwright' },
-      await baseWorkspace(),
-    );
+    const base = await withPlaywright();
     const withLib = await runner().runSchematic('ui-lib', { name: 'ui' }, base);
-    const withApp = await runner().runSchematic(
-      'app',
-      { name: 'shop', e2e: 'playwright' },
-      withLib,
-    );
-    const withSite = await runner().runSchematic(
-      'marketing',
-      { name: 'site', e2e: 'playwright' },
-      withApp,
-    );
+    const withApp = await runner().runSchematic('app', { name: 'shop' }, withLib);
+    const withSite = await runner().runSchematic('marketing', { name: 'site' }, withApp);
     const tree = await runner().runSchematic('codegen', { apps: ['shop', 'site'] }, withSite);
 
     dir = mkdtempSync(join(tmpdir(), 'acw-runner-'));

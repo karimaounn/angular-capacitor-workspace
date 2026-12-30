@@ -3,6 +3,7 @@ import type { GenerateOptions } from '../api';
 import { treeView, type WorkspaceView } from '../utils/workspace-view';
 import { authPlugin } from './auth/plugin';
 import { codegenPlugin } from './codegen/plugin';
+import { e2ePlugin } from './e2e/plugin';
 import { i18nPlugin } from './i18n/plugin';
 import { packagesPlugin } from './packages/plugin';
 import { themingPlugin } from './theming/plugin';
@@ -17,7 +18,9 @@ import type { WorkspacePlugin } from './types';
  * generated in a single run. It is visible in the files: two plugins that both
  * add a control to an app's header leave them in this order.
  *
- *   • theming first, so the theme toggle is the header's first control.
+ *   • e2e first, because theming, i18n and auth each add a suite of their own
+ *     where a project has a Playwright config.
+ *   • theming next, so the theme toggle is the header's first control.
  *   • codegen before i18n, which is the order they always ran in.
  *   • i18n before packages, so `provideTranslations` lands in `app.config.ts`
  *     above `provideServiceWorker`.
@@ -27,6 +30,7 @@ import type { WorkspacePlugin } from './types';
  *     of already exists. Nothing depends on it having run.
  */
 export const PLUGINS: readonly WorkspacePlugin[] = [
+  e2ePlugin,
   themingPlugin,
   codegenPlugin,
   i18nPlugin,

@@ -34,15 +34,16 @@ years, against whatever version it has installed, and
 
 Every package publishes under the `@angular-capacitor-workspace` scope, from
 the directory named after it: `packages/create`, `packages/cli` (the
-generator), `packages/auth`, `packages/i18n` and `packages/theming`. The generator's binary keeps
-the unscoped name `angular-capacitor-workspace`, because the generated npm
+generator), `packages/auth`, `packages/i18n`, `packages/playwright` and
+`packages/theming`. The generator's binary keeps the unscoped name `angular-capacitor-workspace`, because the generated npm
 scripts call it (`CLI` in `src/utils/commands.ts`). The unscoped packages that
 22.6.0 and earlier published as are deprecated: never publish to them.
 
 A plugin whose code runs in the workspace's apps ships it as a **runtime
 package** of its own, `packages/<id>` (`@angular-capacitor-workspace/auth`,
 `/i18n`, `/theming`), which the plugin installs into the workspace at `^` the
-generator's version. The generator copies no runtime code; it writes the
+generator's version. So does `e2e`, whose package (`/playwright`) runs beside
+the apps, in Node. The generator copies no runtime code; it writes the
 config, a binding file and the parts a workspace restyles.
 
 Paths below are relative to `packages/cli/` unless they
@@ -54,7 +55,7 @@ start with `packages/`, with the package name, or name a root file.
   `mobile`. They never import a plugin. `app`, `marketing` and `ui-lib` end
   with `extendWithPlugins(name)`, which gives the new project the per-project
   half of every plugin the workspace already has.
-- **Plugins** extend projects: `theming`, `codegen`, `i18n`, `auth`, `packages`. Each
+- **Plugins** extend projects: `e2e`, `theming`, `codegen`, `i18n`, `auth`, `packages`. Each
   is a directory in `src/plugins/` with its schematic (`index.ts`, `schema.json`,
   `files/`) and its definition (`plugin.ts`, a `WorkspacePlugin` from
   `src/plugins/types.ts`): what a `create` request turns into, its feature
@@ -63,7 +64,8 @@ start with `packages/`, with the package name, or name a root file.
   they run in, during `create` and at the end of every host.
 - **Extension points** (`src/extend/`) are the only way a plugin edits a host's
   files: `shell.ts` for an app's or site's frame, `site.ts` for a prerendered
-  site, `design-system.ts` for the library. Each anchors on structure the host
+  site, `design-system.ts` for the library, `ci.ts` for a job in the workspace's
+  CI workflow. Each anchors on structure the host
   templates keep (the `<header>`, the `providers` array, the `Routes` array,
   `provideHttpClient(`, `</head>`, a DI token), never on a line of a template.
   `environment.ts` is the one for an app's settings per build configuration:
@@ -80,7 +82,7 @@ start with `packages/`, with the package name, or name a root file.
   When a host template changes shape, the extension point changes with it and
   no plugin does.
 - **Runtime packages** (`packages/auth`, `packages/i18n`, `packages/theming`)
-  are Angular libraries built with ng-packagr and published from their
+  are Angular libraries (`packages/playwright` is not; see below) built with ng-packagr and published from their
   `dist/`, in lockstep with the generator. Each has no dependency but `tslib`,
   peers `@angular/core` and `@angular/common` on the Angular line, and takes
   the workspace's settings through a provider function (`provideAuth`,
@@ -94,6 +96,15 @@ start with `packages/`, with the package name, or name a root file.
   provider, augments the package's `Register` interface where it has one so
   `Locale` and `PaletteId` are the config's unions, and re-exports the package
   under the names apps import from the design system.
+
+- **`packages/playwright`** is the runtime package that is not an Angular
+  library: CommonJS built with `tsc`, published from its own directory, a dev
+  dependency of the workspace, with `@playwright/test` as its one peer (a second
+  copy of it breaks the runner) and `axe-core` as its one dependency. The root
+  `playwright.base.ts` is its binding, except that it is the workspace's: it
+  holds the settings every suite shares, is written once, and is replaced only
+  while it is a copy an earlier release wrote (`COPIED_BASES` in
+  `plugins/e2e/index.ts`).
 
 ## The question every change must answer
 
@@ -240,8 +251,8 @@ A feature that extends the projects a workspace has, rather than creating one.
   "Grow it".
 - Its README section and its house rules from its own schematic, through
   `appendSection(tree, README_MD, …)` and `appendSection(tree, '/AGENTS.md', …)`.
-- Its own spec, as `test/auth.spec.ts`, `test/i18n.spec.ts` and
-  `test/theming.spec.ts` are: it
+- Its own spec, as `test/auth.spec.ts`, `test/e2e.spec.ts`, `test/i18n.spec.ts`
+  and `test/theming.spec.ts` are: it
   reaches a project generated after it, it is idempotent, and it keeps edits to
   the files it handed over.
 - Runtime code goes in a runtime package, never in its templates (see
@@ -249,7 +260,10 @@ A feature that extends the projects a workspace has, rather than creating one.
 
 ### A runtime package
 
-Code that runs in a workspace's apps, owned by a plugin. To add one:
+Code that runs in a workspace's apps, owned by a plugin. To add one (for Node
+code, copy `packages/playwright` instead: it has no ng-packagr files, its `tsc -b`
+is in the root `typecheck`, its `test/` is in the `node` Vitest project, and it is
+not in `ANGULAR_RUNTIME` in `test/release-line.spec.ts`):
 
 - `packages/<id>/` with `package.json` (version in lockstep, `tslib` only,
   peers `@angular/core`/`@angular/common` `^<line>.0.0`, `sideEffects: false`,
@@ -365,9 +379,9 @@ checks them against a generated tree.
 
 Tokens today:
 
-- Hosts, from both: `app`, `marketing`, `ui-lib`, `storybook`,
-  `e2e:playwright`, `mobile`, `mobile:<platform>`.
-- Plugins, from both: `theming`, `codegen`, `i18n`, `auth`, `auth:<provider>`,
+- Hosts, from both: `app`, `marketing`, `ui-lib`, `storybook`, `mobile`,
+  `mobile:<platform>`.
+- Plugins, from both: `e2e:playwright`, `theming`, `codegen`, `i18n`, `auth`, `auth:<provider>`,
   `pkg:<id>`. `auth:<provider>` is read off the design system's
   `src/config/auth.ts`, never off the provider's SDK in `package.json`.
 - From `inferFeatures()` only: `ssr:server`, `animations`. Generation never
@@ -509,6 +523,16 @@ None of these is caught by the compiler. The ones marked _tested_ fail
   and the `more` level of each pairing in `src/config/contrast.ts`. Renaming
   the mixin makes the checker skip more contrast quietly (_tested_ in
   `cli.spec.ts` against the real template).
+- **`playwright.base.ts` exports `defineAngularAppE2eConfig`**, which every
+  project's `playwright.config.ts` calls, in workspaces from 22.0 on. Renaming it
+  breaks the config of a project generated into an earlier workspace, whose
+  base may be edited and so is never replaced.
+- **The `e2e` plugin runs first**, since `theming`, `i18n` and `auth` write
+  their own suites only where a project has a `playwright.config.ts` (_tested_
+  in `plugins.spec.ts`).
+- **The CI workflow's anchor** is `jobs` as its last top-level key and the
+  `npm run audit:policy` step, by which `addCiJob` (`src/extend/ci.ts`) knows it
+  for the generator's (_tested_ in `e2e.spec.ts`).
 - **The locale key and negotiation** live in two places: `initialLocale()` in
   `packages/i18n/src/translation.ts`, reading the key the binding passes, and
   the no-FOUC script in `noFoucScript` (`plugins/i18n/index.ts`), which writes
@@ -660,21 +684,21 @@ None of these is caught by the compiler. The ones marked _tested_ fail
 `dist/collection.json` and run against real `@schematics/angular` output
 (`baseWorkspace()`), never a hand-built tree.
 
-| Changed                                     | Test in                                                                                                                           |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| policy entries, `applyPolicy`, version pins | `test/policy.spec.ts`                                                                                                             |
-| `doctor`, `inferFeatures`                   | `test/doctor.spec.ts`                                                                                                             |
-| gate, acceptances in `audit`                | `test/gate.spec.ts`                                                                                                               |
-| catalog                                     | `test/catalog.spec.ts`, plus `test/schematics.spec.ts` for the wiring                                                             |
-| a host schematic, its extension anchors     | `test/schematics.spec.ts`                                                                                                         |
-| a plugin                                    | its own spec: `test/auth.spec.ts`, `test/i18n.spec.ts`, `test/theming.spec.ts`; codegen and packages in `test/schematics.spec.ts` |
-| the registry, `src/extend/`                 | `test/plugins.spec.ts`                                                                                                            |
-| a workspace command in `src/cli/`           | `test/cli.spec.ts`; the runner in `test/schematics.spec.ts`                                                                       |
-| a runtime package                           | `packages/<id>/test/`, the `angular` Vitest project                                                                               |
-| manifest versions, licence copies           | `test/release-line.spec.ts`                                                                                                       |
-| a migration, `src/migrations/edit.ts`       | `test/migrations.spec.ts`; its `version` in `test/release-line.spec.ts`                                                           |
-| CLI args, prompts                           | `packages/create/test/`                                                                                                           |
-| the deprecation rule and issue              | `e2e/test/*.spec.mjs`                                                                                                             |
+| Changed                                     | Test in                                                                                                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| policy entries, `applyPolicy`, version pins | `test/policy.spec.ts`                                                                                                                                 |
+| `doctor`, `inferFeatures`                   | `test/doctor.spec.ts`                                                                                                                                 |
+| gate, acceptances in `audit`                | `test/gate.spec.ts`                                                                                                                                   |
+| catalog                                     | `test/catalog.spec.ts`, plus `test/schematics.spec.ts` for the wiring                                                                                 |
+| a host schematic, its extension anchors     | `test/schematics.spec.ts`                                                                                                                             |
+| a plugin                                    | its own spec: `test/auth.spec.ts`, `test/e2e.spec.ts`, `test/i18n.spec.ts`, `test/theming.spec.ts`; codegen and packages in `test/schematics.spec.ts` |
+| the registry, `src/extend/`                 | `test/plugins.spec.ts`                                                                                                                                |
+| a workspace command in `src/cli/`           | `test/cli.spec.ts`; the runner in `test/schematics.spec.ts`                                                                                           |
+| a runtime package                           | `packages/<id>/test/`, the `angular` Vitest project (`node` for `playwright`)                                                                         |
+| manifest versions, licence copies           | `test/release-line.spec.ts`                                                                                                                           |
+| a migration, `src/migrations/edit.ts`       | `test/migrations.spec.ts`; its `version` in `test/release-line.spec.ts`                                                                               |
+| CLI args, prompts                           | `packages/create/test/`                                                                                                                               |
+| the deprecation rule and issue              | `e2e/test/*.spec.mjs`                                                                                                                                 |
 
 Templates are compiled only by the matrix, which uses the live registry and
 takes minutes per row:

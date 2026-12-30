@@ -15,6 +15,7 @@ export default defineConfig({
           include: [
             'packages/cli/test/**/*.spec.ts',
             'packages/create/test/**/*.spec.ts',
+            'packages/playwright/test/**/*.spec.ts',
             'e2e/test/**/*.spec.mjs',
           ],
           // Schematic tests spin up an in-memory Tree per case; they are fast

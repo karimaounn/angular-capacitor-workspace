@@ -29,13 +29,15 @@ npm run create -- ../my-workspace    # same flags as npm create; asks when given
 ```
 
 It builds, packs the schematics package and the runtime packages
-(`@angular-capacitor-workspace/auth`, `/i18n`, `/theming`) into `.local/`, and points the
-workspace at those tarballs, so nothing needs publishing. The workspace keeps
+(`@angular-capacitor-workspace/auth`, `/i18n`, `/playwright`, `/theming`) into
+`.local/`, and points the workspace at those tarballs, so nothing needs
+publishing. The workspace keeps
 working only while its tarballs do: deleting `.local/` means regenerating.
 
 The runtime packages are Angular libraries, built with ng-packagr from
 `packages/<id>` and tested with `TestBed` in jsdom
-(`npx vitest run --project angular`). They are what a change to how translation,
+(`npx vitest run --project angular`), except `playwright`, which is Node code
+built with `tsc`. They are what a change to how translation,
 theming or sign-in behaves edits; the plugin that installs one only writes the config
 and the binding beside it.
 
@@ -112,7 +114,7 @@ proposed entry would do to a night's reports before you add it.
 ## Versioning
 
 The major version is the Angular major the package generates for: 22.x is
-Angular 22. Both packages are released together at the same version, and
+Angular 22. All six packages are released together at the same version, and
 [`test/release-line.spec.ts`](packages/cli/test/release-line.spec.ts)
 fails if they drift apart. Policy patches for an older Angular major go to its
 maintenance branch.
@@ -126,7 +128,7 @@ there.
 
 A release is a tag. With the changelog's `## [Unreleased]` section written,
 [`scripts/bump.mjs`](scripts/bump.mjs) makes the edits a release needs — the
-version in the root manifest and in all four packages, the exact
+version in the root manifest and in all six packages, the exact
 `@angular-capacitor-workspace/cli` pin in `@angular-capacitor-workspace/create`, and
 the changelog heading with its compare links. When the release ships an
 `ng update` migration, it also sets that migration's `version` to the release,
@@ -150,22 +152,22 @@ means retargeting `ANGULAR_LINE` and the pins it feeds first.
 [`.github/workflows/release.yml`](.github/workflows/release.yml) does the rest.
 It checks that the tag names the version the tree agrees on and that the
 changelog has a section for it, runs the CI gate against the tag rather than
-trusting that main was green, publishes the generator and then the `/create`
-shell with provenance, and opens the GitHub release from that changelog
+trusting that main was green, publishes the runtime packages, the generator and
+then the `/create` shell with provenance, and opens the GitHub release from that changelog
 section. A `v22.2.0-rc.1` tag publishes under `next` rather than `latest`.
 
-The publish carries no npm token. All four packages name this repository,
+The publish carries no npm token. All six packages name this repository,
 `release.yml` and the `npm` environment as a trusted publisher on npmjs.com, so
 the workflow's own OIDC identity is what the registry checks — and what signs
 the provenance attestation. Renaming the workflow file or the environment
-breaks publishing until the same rename is made on all four packages. Direct
+breaks publishing until the same rename is made on all six packages. Direct
 publish is a permission of its own there, separate from staging, which is
 always allowed: without it `npm publish` quietly stages the version instead,
 and the workflow fails on the check that asks the registry what went live. It
 is the one step here that cannot be undone, so add a required reviewer to the
 `npm` environment to hold it for approval.
 
-If a run dies between the two publishes, re-run it from the tag rather than
+If a run dies between two publishes, re-run it from the tag rather than
 moving the tag. Each step skips what the registry already has.
 
 ## Licence
@@ -173,4 +175,4 @@ moving the tag. Each step skips what the registry already has.
 Contributions are accepted under the project's [MIT licence](LICENSE). Each
 package directory contains a copy of the root `LICENSE`, because npm only
 publishes the one in the package's own directory. If you edit the licence,
-update all three; the release-line test checks that they match.
+update every copy; the release-line test checks that they match.

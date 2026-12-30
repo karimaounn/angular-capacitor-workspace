@@ -12,7 +12,7 @@ import {
   type Rule,
   type Tree,
 } from '@angular-devkit/schematics';
-import { ANGULAR_LINE, pins } from '../../policy/versions';
+import { ANGULAR_LINE } from '../../policy/versions';
 import { cli, isProjectRunner, projectRunner } from '../../utils/commands';
 import { JsonFile, updateJson } from '../../utils/json-file';
 import { OWN_PACKAGE, ownManifest, ownVersion } from '../../utils/own-package';
@@ -27,7 +27,6 @@ import {
 } from '../../utils/workspace';
 
 export interface WorkspaceOverlayOptions {
-  e2e?: 'playwright' | false;
   uiLib?: string;
   mobile?: boolean;
   /** Dependency spec for this package. Defaults to the installed version. */
@@ -45,21 +44,18 @@ export interface WorkspaceOverlayOptions {
  *
  * Everything here is something `ng new` does not emit and every project in the
  * workspace shares: the tsconfig `paths` convention that makes libraries
- * consumable from `dist/`, one Playwright base config instead of one per app,
- * the house rules, and the scripts that keep the library build from being a
- * thing you have to remember.
+ * consumable from `dist/`, the house rules, and the scripts that keep the
+ * library build from being a thing you have to remember.
  */
 export function workspaceOverlay(options: WorkspaceOverlayOptions = {}): Rule {
   return (tree: Tree) => {
     const name = workspaceName(tree);
 
     const templates = apply(url('./files'), [
-      filter((path) => options.e2e === 'playwright' || !path.includes('playwright.base')),
       applyTemplates({
         ...strings,
         name,
         angularLine: ANGULAR_LINE,
-        e2e: options.e2e ?? false,
         uiLib: options.uiLib ?? '',
         mobile: options.mobile ?? false,
         libRoot: libraryRoot(options.uiLib),
@@ -84,10 +80,10 @@ export function workspaceOverlay(options: WorkspaceOverlayOptions = {}): Rule {
       // which is no longer what this is.
       mergeWith(templates, MergeStrategy.Overwrite),
       preparePathsBlock(),
-      rootScripts(options),
+      rootScripts(),
       rootDependencies(options),
       engines(),
-      gitignore(options),
+      gitignore(),
     ]);
   };
 }
@@ -148,18 +144,16 @@ const ANGULAR_SCRIPTS: Record<string, string> = {
   test: 'ng test',
 };
 
-function rootScripts(options: WorkspaceOverlayOptions): Rule {
+function rootScripts(): Rule {
   return (tree: Tree) => {
-    // `start`, `watch`, `build`, `test` and `e2e` take a project name, and run
-    // every project without one where that makes sense. Angular's versions are
+    // `start`, `watch`, `build` and `test` take a project name, and run every
+    // project without one where that makes sense; `e2e`, which the e2e plugin
+    // adds with the first suite, does the same. Angular's versions are
     // project-less, which in a workspace of several projects is an error for
     // `ng serve` and `ng build`. The alternative, a `<verb>:<project>` per
     // project or a default app, grows the root manifest with every project and
     // picks an app for the reader.
-    const verbs = [
-      ...Object.keys(ANGULAR_SCRIPTS),
-      ...(options.e2e === 'playwright' ? ['e2e'] : []),
-    ];
+    const verbs = Object.keys(ANGULAR_SCRIPTS);
     updateJson(tree, PACKAGE_JSON, (file) => {
       for (const verb of verbs) {
         const existing = file.get<string>(['scripts', verb]);
@@ -190,7 +184,6 @@ function documentRunner(tree: Tree, verbs: string[]): void {
     'npm run watch <app>': 'rebuilds an app or site on change',
     'npm run build [<project>]': 'builds one project, or every app and site',
     'npm test [<project>]': "runs one project's unit tests, or every suite in the workspace once",
-    'npm run e2e [<project>]': "runs one project's Playwright suite, or every one",
   };
   const ours = Object.fromEntries(
     Object.entries(rows).filter(([command]) => {
@@ -203,27 +196,6 @@ function documentRunner(tree: Tree, verbs: string[]): void {
 
 function rootDependencies(options: WorkspaceOverlayOptions): Rule {
   return (tree: Tree) => {
-    const wanted: string[] = [];
-    if (options.e2e === 'playwright') {
-      wanted.push('@playwright/test');
-    }
-    if (wanted.length > 0) {
-      addDependencies(tree, pins(wanted));
-    }
-
-    if (options.e2e === 'playwright') {
-      // `playwright.base.ts` reads `process.env`, and each app's e2e script
-      // type-checks it. Angular only adds @types/node alongside a server
-      // target, so a workspace of client-rendered apps would not have it.
-      //
-      // The range is ours, not Angular's. This was delegated to
-      // `latestVersions` on the reasoning that applies to everything Angular
-      // has an opinion about — but Angular's opinion here is the floor its own
-      // tooling supports, and it sat below both the Node this workspace
-      // requires and the one vitest peers. See policy/versions.ts.
-      addDependencies(tree, pins(['@types/node']));
-    }
-
     // This package installs itself into the workspace it generates.
     //
     // Without it `npm run audit:policy` and `npm run doctor` are scripts calling
@@ -261,18 +233,9 @@ function engines(): Rule {
   };
 }
 
-function gitignore(options: WorkspaceOverlayOptions): Rule {
+function gitignore(): Rule {
   return (tree: Tree) => {
     addGitignoreSection(tree, 'Generated API clients', ['**/api/generated/']);
-
-    if (options.e2e === 'playwright') {
-      addGitignoreSection(tree, 'Playwright', [
-        '/test-results/',
-        '/playwright-report/',
-        '/blob-report/',
-        '/playwright/.cache/',
-      ]);
-    }
 
     // Capacitor's entries are written by the mobile schematic, which is what
     // runs for a mobile target added later as well as at generation.

@@ -10,13 +10,6 @@
       "$default": { "$source": "argv", "index": 0 },
       "x-prompt": "What name should the marketing site have?"
     },
-    "e2e": {
-      "oneOf": [
-        { "type": "string", "enum": ["playwright"] },
-        { "type": "boolean", "enum": [false] }
-      ],
-      "default": false
-    },
     "port": {
       "type": "number",
       "description": "Dev-server port."

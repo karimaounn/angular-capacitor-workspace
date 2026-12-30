@@ -52,7 +52,6 @@ export function inferFeatures(cwd: string, manifest: Manifest): Set<string> {
     features.add('storybook');
     features.add('ui-lib');
   }
-  if ('@playwright/test' in deps) features.add('e2e:playwright');
 
   // `ssr:server` is deliberately NOT inferred from express being installed.
   // That would be circular: the guard exists to decide whether express should

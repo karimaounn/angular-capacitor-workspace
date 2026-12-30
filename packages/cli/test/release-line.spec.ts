@@ -22,7 +22,10 @@ const manifest = readManifest('package.json');
 const createManifest = readManifest('..', 'create', 'package.json');
 
 /** The runtime packages the plugins install, by directory. */
-const RUNTIME = ['auth', 'i18n', 'theming'] as const;
+const RUNTIME = ['auth', 'i18n', 'playwright', 'theming'] as const;
+
+/** The ones that are Angular libraries. The rest run in Node, beside an app. */
+const ANGULAR_RUNTIME = ['auth', 'i18n', 'theming'] as const;
 
 /**
  * The package's major is the Angular major it generates for: 22.x generates
@@ -70,11 +73,14 @@ describe('release line', () => {
   // A generated workspace depends on `^` the generator's version of each, so a
   // runtime package that fell out of step would resolve to a release that
   // does not exist, or one older than its generator expects.
-  it.each(RUNTIME)(
-    'versions @angular-capacitor-workspace/%s in lockstep, on the same Angular major',
+  it.each(RUNTIME)('versions @angular-capacitor-workspace/%s in lockstep', (dir) => {
+    expect(readManifest('..', dir, 'package.json').version).toBe(manifest.version);
+  });
+
+  it.each(ANGULAR_RUNTIME)(
+    'peers the same Angular major from @angular-capacitor-workspace/%s',
     (dir) => {
       const runtime = readManifest('..', dir, 'package.json');
-      expect(runtime.version).toBe(manifest.version);
       expect(runtime.peerDependencies?.['@angular/core']).toBe(`^${ANGULAR_LINE}.0.0`);
       expect(runtime.peerDependencies?.['@angular/common']).toBe(`^${ANGULAR_LINE}.0.0`);
     },

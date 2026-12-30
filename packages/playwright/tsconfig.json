@@ -1,0 +1,14 @@
+/*
+ * Node code, like the generator, and not an Angular library: Playwright loads
+ * it to read a suite's configuration and to run its specs. The DOM types are
+ * for the functions a spec evaluates in the page.
+ */
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["src/**/*.ts"]
+}

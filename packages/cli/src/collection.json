@@ -8,7 +8,7 @@
       "aliases": ["install"]
     },
     "workspace": {
-      "description": "Root-level overlay: tsconfig paths, Playwright base, house rules, docs.",
+      "description": "Root-level overlay: tsconfig paths, house rules, docs, CI.",
       "factory": "./schematics/workspace/index#workspaceOverlay",
       "schema": "./schematics/workspace/schema.json",
       "aliases": ["overlay"]
@@ -34,6 +34,12 @@
       "description": "A Capacitor sibling for an existing application.",
       "factory": "./schematics/mobile/index#mobile",
       "schema": "./schematics/mobile/schema.json"
+    },
+    "e2e": {
+      "description": "End-to-end tests with Playwright: a suite in every app and site, with an AXE audit of every reachable page.",
+      "factory": "./plugins/e2e/index#e2e",
+      "schema": "./plugins/e2e/schema.json",
+      "aliases": ["playwright"]
     },
     "theming": {
       "description": "Theme switching: a colour-scheme and palette toggle in every app's header, remembered and applied before the first paint.",

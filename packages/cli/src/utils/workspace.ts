@@ -482,6 +482,12 @@ export function nextFreePort(tree: Tree): number {
   return port;
 }
 
+/** The port a project's dev server listens on: its own, or Angular's default. */
+export function devServerPort(tree: Tree, name: string): number {
+  const port = readProject(tree, name).architect?.['serve']?.options?.['port'];
+  return typeof port === 'number' ? port : DEFAULT_DEV_PORT;
+}
+
 /**
  * Writes a project's dev-server port into `angular.json`.
  *

@@ -1,0 +1,17 @@
+import { auditReachablePages } from '@angular-capacitor-workspace/playwright';
+import { expect, test } from '@playwright/test';
+
+/**
+ * AXE against every page a visitor can reach by following links from the home
+ * page, in both colour schemes. Component tests cover components in isolation;
+ * this covers the pages around them.
+ *
+ * A page nothing links to is not covered: add its path to `from`. One that
+ * needs a signed-in visitor goes in `exclude`.
+ */
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`every page passes AXE in the ${colorScheme} scheme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    expect(await auditReachablePages(page, { from: ['/'] })).toEqual({});
+  });
+}

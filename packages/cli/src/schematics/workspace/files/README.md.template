@@ -11,8 +11,7 @@ projects/            One directory per app and library
 <% if (mobile) { %>  <app>/mobile       Its Capacitor shell
 <% } %><% if (uiLib) { %>  <lib>/             A library — built into dist/, imported from there
 <% } %>dist/                Build output<% if (uiLib) { %> — apps and libraries both land here<% } %>
-<% if (e2e === 'playwright') { %>playwright.base.ts   Shared Playwright config
-<% } %>AGENTS.md            House rules for this workspace
+AGENTS.md            House rules for this workspace
 ```
 
 ## First run
@@ -100,6 +99,7 @@ workspace also extend it:
 ng generate @angular-capacitor-workspace/cli:app <name>            # a client-rendered app
 ng generate @angular-capacitor-workspace/cli:marketing <name>      # a prerendered static site
 ng generate @angular-capacitor-workspace/cli:ui-lib <name>         # a design-system library
+ng generate @angular-capacitor-workspace/cli:e2e                   # a Playwright suite in every app and site
 ng generate @angular-capacitor-workspace/cli:theming               # a theme toggle in every app's header
 ng generate @angular-capacitor-workspace/cli:mobile <app>          # a Capacitor shell for an app
 ng generate @angular-capacitor-workspace/cli:codegen               # an OpenAPI client
@@ -110,9 +110,9 @@ ng generate @angular-capacitor-workspace/cli:packages cdk          # a curated p
 
 Each one wires itself into the workspace it finds: new scripts land in the
 table below, and anything that needs explaining is written into this file.
-Theme switching, translation, sign-in and the curated packages also reach every
-app or site you generate after them, so the order you add things in does not
-matter.
+End-to-end tests, theme switching, translation, sign-in and the curated packages
+also reach every app or site you generate after them, so the order you add things
+in does not matter.
 
 ## Dependency policy
 

@@ -4,7 +4,6 @@ import {
   applyTemplates,
   chain,
   externalSchematic,
-  filter,
   MergeStrategy,
   mergeWith,
   move,
@@ -13,10 +12,8 @@ import {
   type Rule,
   type Tree,
 } from '@angular-devkit/schematics';
-import { pins } from '../../policy/versions';
 import { JsonFile, updateJson } from '../../utils/json-file';
 import {
-  addDependencies,
   addStyleIncludePath,
   aggregateTests,
   ANGULAR_JSON,
@@ -39,11 +36,9 @@ import {
   projectScripts,
 } from '../../utils/project-scripts';
 import { extendWithPlugins } from '../../plugins/registry';
-import { e2eScripts } from '../app';
 
 export interface MarketingOptions {
   name: string;
-  e2e?: 'playwright' | false;
   port?: number;
   prefix?: string;
   /** Production origin, for canonical URLs, the sitemap and robots.txt. */
@@ -80,7 +75,6 @@ export function marketing(options: MarketingOptions): Rule {
     const port = options.port ?? nextFreePort(tree);
     const prefix = options.prefix ?? 'site';
     const origin = normaliseOrigin(options.origin ?? PLACEHOLDER_ORIGIN);
-    const e2e = options.e2e === 'playwright';
 
     return chain([
       externalSchematic('@schematics/angular', 'application', {
@@ -110,12 +104,10 @@ export function marketing(options: MarketingOptions): Rule {
         siteName: siteName(name),
         placeholderOrigin: origin === PLACEHOLDER_ORIGIN,
         port,
-        e2e,
       }),
       designTokens(name),
       postbuildChecks(name),
       houseRules(),
-      e2e ? e2eConfig(name, port, prefix) : (host: Tree) => host,
 
       // After every script this site owns exists, because the hooks are named
       // after them.
@@ -254,7 +246,6 @@ interface SiteTemplateOptions {
   siteName: string;
   placeholderOrigin: boolean;
   port: number;
-  e2e: boolean;
 }
 
 /**
@@ -408,44 +399,6 @@ rules below that the build can see: its \`postbuild\` runs
   and so does the e2e accessibility check.
 `,
     );
-  };
-}
-
-/**
- * The e2e suite for a site: the app's Playwright config and tsconfig, with the
- * site's own specs in place of the app smoke test. Those check what a
- * prerendered site specifically gets wrong — hydration mismatches, a 404 that
- * gets indexed, head tags that go stale on client navigation — and run AXE on
- * every page reachable from the home page, in both colour schemes.
- */
-function e2eConfig(name: string, port: number, prefix: string): Rule {
-  return (tree: Tree) => {
-    const root = requireRoot(tree, name);
-    const context = {
-      ...strings,
-      name,
-      port,
-      prefix,
-      pathToRoot: '../'.repeat(root.split('/').filter(Boolean).length),
-    };
-
-    // The app schematic's e2e tree specifically, not all of its templates: the
-    // rest of that directory is the starter shell, which a site does not share.
-    const shared = apply(url('../app/files/e2e'), [
-      filter((path) => !path.endsWith('smoke.spec.ts.template')),
-      applyTemplates(context),
-      move(`/${root}`),
-    ]);
-    const specs = apply(url('./files/e2e'), [applyTemplates(context), move(`/${root}`)]);
-
-    return chain([
-      mergeWith(shared, MergeStrategy.Overwrite),
-      mergeWith(specs, MergeStrategy.Overwrite),
-      e2eScripts(name, root),
-      (host: Tree) => {
-        addDependencies(host, pins(['axe-core']));
-      },
-    ]);
   };
 }
 

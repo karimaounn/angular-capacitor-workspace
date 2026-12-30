@@ -1,3 +1,4 @@
+import { collectBrowserErrors } from '@angular-capacitor-workspace/playwright';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -7,7 +8,8 @@ import { expect, test } from '@playwright/test';
  * It exists so the e2e wiring is exercised from the first commit. A suite with
  * no tests in it is a suite nobody notices is broken.
  */
-test('the app boots and renders', async ({ page }) => {
+test('the app boots and renders, without errors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
   await page.goto('/');
 
   // The root component having children is the narrowest possible assertion
@@ -17,4 +19,6 @@ test('the app boots and renders', async ({ page }) => {
   const root = page.locator('<%= prefix %>-root');
   await expect(root).toBeAttached();
   await expect(root.locator(':scope > *').first()).toBeVisible();
+
+  expect(errors).toEqual([]);
 });

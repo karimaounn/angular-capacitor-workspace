@@ -53,8 +53,8 @@ test('the palette changes the brand colour without touching the colour scheme', 
     );
 
   const before = await accent();
-  const options = await page.getByLabel('Palette').locator('option').all();
-  const other = await options[1]!.getAttribute('value');
+  // Waits for the app to render, which `locator.all()` does not.
+  const other = await page.getByLabel('Palette').locator('option').nth(1).getAttribute('value');
 
   await page.getByLabel('Palette').selectOption(other!);
   await expect(html).toHaveAttribute('data-palette', other!);

@@ -1,0 +1,21 @@
+import { defineWorkspaceE2eConfig } from '@angular-capacitor-workspace/playwright';
+
+/**
+ * Playwright settings for every app and site in this workspace.
+ *
+ * Each project's `playwright.config.ts` calls this with its own name and port.
+ * The defaults — the dev server, retries, reporters, traces and what changes in
+ * CI — come from the package, so an update of it updates them. Anything set
+ * here wins over them, and takes whatever Playwright's own config does:
+ *
+ *     import { devices } from '@playwright/test';
+ *
+ *     defineWorkspaceE2eConfig({
+ *       use: { locale: 'en-GB' },
+ *       projects: [
+ *         { name: 'desktop', use: devices['Desktop Chrome'] },
+ *         { name: 'phone', use: devices['Pixel 7'] },
+ *       ],
+ *     });
+ */
+export const defineAngularAppE2eConfig = defineWorkspaceE2eConfig({});

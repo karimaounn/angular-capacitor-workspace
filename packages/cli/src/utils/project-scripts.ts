@@ -354,23 +354,29 @@ export function addToBuild(tree: Tree, name: string): void {
  * Adds a project's e2e suite to `npm run e2e`.
  *
  * Where the root `build` is the project runner, `e2e` is too, which finds every
- * suite itself: it is written here when the first suite arrives in a
- * workspace generated without Playwright. Elsewhere it is a chain, as an
- * earlier 22.x wrote it.
+ * suite itself: it is written here when the first suite arrives. Elsewhere it
+ * is a chain, as an earlier 22.x wrote it, and so it is where the suite's
+ * script is in the root manifest: an app `ng new` put at the workspace root has
+ * no manifest of its own for the runner to find it in.
  */
 export function addToE2e(tree: Tree, name: string): void {
   const e2e = rootScript(tree, 'e2e');
   if (isProjectRunner(e2e, 'e2e')) {
     return;
   }
-  if (e2e === undefined && isProjectRunner(rootScript(tree, 'build'), 'build')) {
+  const own = projectScripts(tree, name);
+  if (
+    e2e === undefined &&
+    own.manifest !== PACKAGE_JSON &&
+    isProjectRunner(rootScript(tree, 'build'), 'build')
+  ) {
     addScripts(tree, { e2e: projectRunner('e2e') });
     documentCommands(tree, {
       'npm run e2e [<project>]': "runs one project's Playwright suite, or every one",
     });
     return;
   }
-  appendToScript(tree, 'e2e', projectScripts(tree, name).run('e2e'));
+  appendToScript(tree, 'e2e', own.run('e2e'));
   documentScripts(tree, { e2e: 'every Playwright suite in the workspace' });
 }
 

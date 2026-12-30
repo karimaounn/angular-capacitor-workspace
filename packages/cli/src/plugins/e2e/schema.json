@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "acw-e2e",
+  "title": "End-to-end tests",
+  "type": "object",
+  "properties": {
+    "runtimeSpec": {
+      "type": "string",
+      "description": "What to install @angular-capacitor-workspace/playwright from instead of the range this release depends on, such as a file: path to a local build. Used by the integration matrix before a release is published."
+    },
+    "projects": {
+      "type": "array",
+      "description": "Apps and sites to give a Playwright suite. Defaults to every one in the workspace.",
+      "items": { "type": "string" },
+      "default": []
+    }
+  },
+  "additionalProperties": false
+}

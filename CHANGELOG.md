@@ -8,6 +8,65 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`ng generate @angular-capacitor-workspace/cli:e2e` adds Playwright suites to
+  a workspace that has none.** `--e2e playwright` was only an option of the
+  schematics that create projects, so there was no way to add end-to-end tests
+  to an app that existed, and an app generated later had none unless the option
+  was passed again. In a workspace created without it, passing it wrote a config
+  that imported a `playwright.base.ts` that was not there. It is a plugin now:
+  it covers every app and site in the workspace, or the ones in `--projects`,
+  and every one generated afterwards. `ng add … --e2e playwright` gives the
+  existing apps suites too, where it used to write only the base config. A
+  project with a Playwright config of its own is left alone.
+- **`@angular-capacitor-workspace/playwright`, a package with what each
+  workspace used to get a copy of.** `defineWorkspaceE2eConfig` is the shared
+  configuration, `auditReachablePages` and `auditPage` are the AXE audit, and
+  `collectBrowserErrors` catches uncaught exceptions and `console.error`. A
+  workspace's `playwright.base.ts` now holds only its own settings, so a fix to
+  the rest arrives with an update of the package.
+
+  Existing workspaces are left as they are, and keep working. To adopt both,
+  run `ng generate @angular-capacitor-workspace/cli:e2e`, then `npm install`. It
+  replaces a `playwright.base.ts` nobody has edited, and for an edited one
+  prints how to move the changes over. It writes the specs a project is
+  missing, and leaves the ones it has.
+
+- **Apps get an accessibility suite, as sites have.** `e2e/a11y.spec.ts` runs
+  AXE on every page reachable from the home page, in light and dark, and the
+  smoke test also fails on a browser error. New suites only; the command above
+  adds `a11y.spec.ts` to an existing one.
+
+### Changed
+
+- **The `app` and `marketing` schematics no longer take `--e2e`.** A project
+  generated into a workspace with the plugin gets a suite without it. Before:
+  `ng generate @angular-capacitor-workspace/cli:app admin --e2e playwright`.
+  After: `ng generate @angular-capacitor-workspace/cli:app admin`, preceded once
+  by `ng generate @angular-capacitor-workspace/cli:e2e` where the workspace has
+  no suites. `create --e2e playwright` and `GenerateOptions.e2e` are unchanged.
+
+### Fixed
+
+- **Playwright's reports are ignored by git, and uploaded by CI.** Since 22.6
+  each project has its own `package.json`, and Playwright writes
+  `test-results/` and `playwright-report/` beside the nearest one, while
+  `.gitignore` and the generated workflow still named the workspace root. A
+  failed run left untracked files, and the CI job uploaded nothing. In an
+  existing workspace, `ng generate @angular-capacitor-workspace/cli:e2e` adds the
+  `.gitignore` entries; in the `e2e` job of `.github/workflows/ci.yml`, change
+  the upload's `path` to `projects/**/playwright-report/` by hand.
+- **Two generated e2e tests no longer fail now and then.** The theme suite's
+  palette test read the picker's options without waiting for the app to render,
+  and the site suite's skip-link test could press Enter before Angular had
+  hydrated the page, when the link still navigates to the home page. Each failed
+  about one run in twenty on a busy machine. New suites only. In an existing
+  one, replace the two lines that read `options` in `e2e/theme.spec.ts` with
+  `const other = await page.getByLabel('Palette').locator('option').nth(1).getAttribute('value');`,
+  and in the skip-link test of a site's `e2e/site.spec.ts` add
+  `await expect(page.locator('[ngh]')).toHaveCount(0);` after the `goto`.
+
 ## [22.13.0] — 2026-12-29
 
 ### Added

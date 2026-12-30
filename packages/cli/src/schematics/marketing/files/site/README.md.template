@@ -5,12 +5,11 @@ route to its own HTML file, and a static host serves those files. There is no
 server, so nothing has to run between a request and the page.
 
 Its scripts are in `package.json` beside this file. From the workspace root:
-<% const width = Math.max(...['start', 'build', 'e2e'].map((verb) => run(verb).length)) + 2; %>
+<% const width = Math.max(...['start', 'build'].map((verb) => run(verb).length)) + 2; %>
 ```bash
 <%= run('start').padEnd(width) %># http://localhost:<%= port %>
 <%= run('build').padEnd(width) %># dist/<%= name %>/browser, then the checks below
-<%= run('test') %><% if (e2e) { %>
-<%= run('e2e').padEnd(width) %># hydration, the 404 page, and AXE on every page in both colour schemes<% } %>
+<%= run('test') %>
 ```
 
 ## Pages

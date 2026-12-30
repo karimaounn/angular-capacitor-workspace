@@ -9,15 +9,16 @@ step.
 npm create @angular-capacitor-workspace@latest my-workspace
 ```
 
-Five packages, one repo, all under the `@angular-capacitor-workspace` scope:
+Six packages, one repo, all under the `@angular-capacitor-workspace` scope:
 
-| Package                                                    | Contains                                                              | Entry                                            |
-| ---------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| [`@angular-capacitor-workspace/create`](packages/create)   | argv, prompts, the `ng new` bootstrap                                 | `npm create @angular-capacitor-workspace@latest` |
-| [`@angular-capacitor-workspace/cli`](packages/cli)         | the schematics, the dependency policy, the gate, the programmatic API | `ng add`, `ng generate`, `npx … audit\|doctor`   |
-| [`@angular-capacitor-workspace/auth`](packages/auth)       | the sign-in runtime a workspace's apps import, with a Cognito backend | installed by `--auth`                            |
-| [`@angular-capacitor-workspace/i18n`](packages/i18n)       | the translation runtime a workspace's apps import                     | installed by `--i18n`                            |
-| [`@angular-capacitor-workspace/theming`](packages/theming) | the theme-switching runtime a workspace's apps import                 | installed by `--ui-lib`                          |
+| Package                                                          | Contains                                                              | Entry                                            |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| [`@angular-capacitor-workspace/create`](packages/create)         | argv, prompts, the `ng new` bootstrap                                 | `npm create @angular-capacitor-workspace@latest` |
+| [`@angular-capacitor-workspace/cli`](packages/cli)               | the schematics, the dependency policy, the gate, the programmatic API | `ng add`, `ng generate`, `npx … audit\|doctor`   |
+| [`@angular-capacitor-workspace/auth`](packages/auth)             | the sign-in runtime a workspace's apps import, with a Cognito backend | installed by `--auth`                            |
+| [`@angular-capacitor-workspace/i18n`](packages/i18n)             | the translation runtime a workspace's apps import                     | installed by `--i18n`                            |
+| [`@angular-capacitor-workspace/playwright`](packages/playwright) | the Playwright configuration and AXE audit a workspace's suites use   | installed by `--e2e`                             |
+| [`@angular-capacitor-workspace/theming`](packages/theming)       | the theme-switching runtime a workspace's apps import                 | installed by `--ui-lib`                          |
 
 ## Usage
 
@@ -53,7 +54,7 @@ acme/
     site/web/              marketing site, prerendered to static HTML
                            (once per language, with --i18n)
     ui/                    design-system library, with Storybook
-  playwright.base.ts       shared Playwright config the apps extend
+  playwright.base.ts       Playwright settings the suites share
   AGENTS.md                house rules
   README.md                first run, and a table of every script
 ```
@@ -93,6 +94,7 @@ added later:
 ```bash
 ng generate @angular-capacitor-workspace/cli:app back-office
 ng generate @angular-capacitor-workspace/cli:mobile admin --platforms android
+ng generate @angular-capacitor-workspace/cli:e2e
 ng generate @angular-capacitor-workspace/cli:theming
 ng generate @angular-capacitor-workspace/cli:codegen
 ng generate @angular-capacitor-workspace/cli:i18n --locales en,fr
@@ -100,9 +102,9 @@ ng generate @angular-capacitor-workspace/cli:auth
 ng generate @angular-capacitor-workspace/cli:packages cdk
 ```
 
-Theming, translation, sign-in and the curated packages are plugins: they extend
-every project already there and every one generated after them, so a workspace
-grown one `ng generate` at a time matches one generated in a single run. The
+End-to-end tests, theming, translation, sign-in and the curated packages are
+plugins: they extend every project already there and every one generated after
+them, so a workspace grown one `ng generate` at a time matches one generated in a single run. The
 code translation, theming and sign-in run in your apps is installed, not
 copied — `@angular-capacitor-workspace/i18n`, `/theming` and `/auth` — so
 `npm update` reaches it,
@@ -135,9 +137,9 @@ API.
 
 `ng new` already emits a correct Angular 22 app. What it does not emit is the
 _workspace shape_: an app split into `web/` and `mobile/` siblings, a marketing
-app configured for static prerendering while the SPA stays client-only, a shared
-Playwright base, a design-system library with browser-mode tests and a contrast
-checker.
+app configured for static prerendering while the SPA stays client-only,
+Playwright suites on one configuration, a design-system library with
+browser-mode tests and a contrast checker.
 
 Nor a first screen that shows any of it. A generated app opens on its design
 system rather than on the Angular splash: light, dark, more contrast and three
@@ -217,7 +219,7 @@ packages/
     src/style.ts                     the terminal palette both CLIs print with
     src/schematics/                  the hosts: workspace, app, marketing,
                                      ui-lib, mobile, ng-add
-    src/plugins/                     theming, codegen, i18n, auth, packages, and
+    src/plugins/                     e2e, theming, codegen, i18n, auth, packages, and
                                      the registry that runs them
     src/extend/                      the extension points plugins edit hosts through
     src/cli/                         audit, doctor, and the commands the
@@ -229,6 +231,8 @@ packages/
                                      the Cognito backend in cognito/
   i18n/                              @angular-capacitor-workspace/i18n: the
                                      translation runtime a workspace installs
+  playwright/                        @angular-capacitor-workspace/playwright: the
+                                     configuration and AXE audit of the e2e suites
   theming/                           @angular-capacitor-workspace/theming: the
                                      theme-switching runtime
 e2e/

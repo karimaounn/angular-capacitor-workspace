@@ -16,7 +16,6 @@ import {
 import {
   addStyleIncludePath,
   aggregateTests,
-  addTsconfigReference,
   importDesignSystemStyles,
   nextFreePort,
   readProject,
@@ -28,7 +27,6 @@ import { findDesignSystem } from '../../extend/design-system';
 import {
   addProjectScripts,
   addToBuild,
-  addToE2e,
   claimDefaultStart,
   documentProjectScripts,
   ensureProjectManifest,
@@ -40,7 +38,6 @@ import { extendWithPlugins } from '../../plugins/registry';
 export interface AppOptions {
   name: string;
   mobile?: MobilePlatform[];
-  e2e?: 'playwright' | false;
   port?: number;
   prefix?: string;
 }
@@ -52,8 +49,8 @@ export const WEB_SUBDIR = 'web';
  * A client-rendered application.
  *
  * Angular emits the skeleton; this adds the workspace shape around it — the
- * `web/` root that makes room for a Capacitor sibling, the conventional
- * scripts, and the per-app Playwright config that delegates to the root base.
+ * `web/` root that makes room for a Capacitor sibling, and the conventional
+ * scripts.
  *
  * Client-rendered deliberately: `ssr: false`. An app that ships inside a
  * Capacitor shell has no server to render on, and a marketing site that wants
@@ -96,7 +93,6 @@ export function app(options: AppOptions): Rule {
       },
       starterShell(name, prefix),
       appScripts(name),
-      options.e2e === 'playwright' ? e2eConfig(name, port, prefix) : noop(),
       mobile.length > 0 ? schematic('mobile', { app: name, platforms: mobile }) : noop(),
 
       // After every script this app owns exists, because the hooks are named
@@ -192,55 +188,6 @@ function appScripts(name: string): Rule {
     claimDefaultStart(tree, name);
     addToBuild(tree, name);
     aggregateTests(tree);
-  };
-}
-
-function e2eConfig(name: string, port: number, prefix: string): Rule {
-  return (tree: Tree) => {
-    const project = readProject(tree, name);
-    const root = requireRoot(project, name);
-
-    const context = {
-      ...strings,
-      name,
-      port,
-      prefix,
-      // Config lives at projects/<name>/web/playwright.config.ts; the base is
-      // at the workspace root.
-      pathToRoot: '../'.repeat(root.split('/').filter(Boolean).length),
-    };
-
-    const templates = apply(url('./files/e2e'), [
-      filter((path) => !path.endsWith('.gitkeep')),
-      applyTemplates(context),
-      move(`/${root}`),
-    ]);
-
-    return chain([mergeWith(templates, MergeStrategy.Overwrite), e2eScripts(name, root)]);
-  };
-}
-
-/**
- * The per-app e2e script, which type-checks the specs before running them.
- *
- * Playwright strips types without checking them, and the specs sit outside
- * every application tsconfig, so without the `tsc` step nothing ever checks
- * them: a renamed helper surfaces as a confusing runtime failure, or not at
- * all. Shared with the marketing schematic, which emits the same tsconfig.
- */
-export function e2eScripts(name: string, root: string): Rule {
-  return (tree: Tree) => {
-    const scripts = ensureProjectManifest(tree, name);
-    addProjectScripts(tree, scripts, {
-      e2e:
-        `tsc -p ${scripts.projectPath('e2e/tsconfig.json')} && ` +
-        `playwright test --config ${scripts.projectPath('playwright.config.ts')}`,
-    });
-    addToE2e(tree, name);
-    addTsconfigReference(tree, `./${root}/e2e/tsconfig.json`);
-    documentProjectScripts(tree, scripts, {
-      e2e: `Playwright tests for \`${name}\`, against its own dev server`,
-    });
   };
 }
 

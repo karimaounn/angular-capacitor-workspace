@@ -16,13 +16,6 @@
       "items": { "type": "string", "enum": ["android", "ios"] },
       "default": []
     },
-    "e2e": {
-      "oneOf": [
-        { "type": "string", "enum": ["playwright"] },
-        { "type": "boolean", "enum": [false] }
-      ],
-      "default": false
-    },
     "port": {
       "type": "number",
       "description": "Dev-server port. Defaults to the next free port from 4200."

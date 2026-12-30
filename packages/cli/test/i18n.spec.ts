@@ -501,13 +501,10 @@ describe('i18n', () => {
     beforeAll(async () => {
       const base = await runner().runSchematic('workspace', { uiLib: 'ui' }, await baseWorkspace());
       const lib = await runner().runSchematic('ui-lib', { name: 'ui' }, base);
-      const app = await runner().runSchematic('app', { name: 'shop', e2e: 'playwright' }, lib);
-      const site = await runner().runSchematic(
-        'marketing',
-        { name: 'site', e2e: 'playwright' },
-        app,
-      );
-      withE2e = await runner().runSchematic('i18n', { locales: ['en', 'fr'] }, site);
+      const app = await runner().runSchematic('app', { name: 'shop' }, lib);
+      const site = await runner().runSchematic('marketing', { name: 'site' }, app);
+      const tested = await runner().runSchematic('e2e', {}, site);
+      withE2e = await runner().runSchematic('i18n', { locales: ['en', 'fr'] }, tested);
     });
 
     it('covers the app', () => {

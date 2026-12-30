@@ -4,14 +4,6 @@
   "title": "Workspace overlay",
   "type": "object",
   "properties": {
-    "e2e": {
-      "description": "End-to-end runner to wire up at the workspace root.",
-      "oneOf": [
-        { "type": "string", "enum": ["playwright"] },
-        { "type": "boolean", "enum": [false] }
-      ],
-      "default": false
-    },
     "uiLib": {
       "type": "string",
       "description": "Name of the design-system library, when one is being generated."

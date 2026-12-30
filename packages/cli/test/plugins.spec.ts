@@ -57,6 +57,7 @@ const EVERYTHING: GenerateOptions = {
   marketing: [{ name: 'site' }],
   uiLib: 'ui',
   codegen: 'orval',
+  e2e: 'playwright',
   i18n: ['en', 'fr'],
   auth: 'cognito',
   authMethods: ['password'],
@@ -76,6 +77,7 @@ describe('the plugin registry', () => {
 
   it('runs the requested plugins after the hosts, in its own order', () => {
     expect(requestedPlugins(EVERYTHING).map((step) => step.schematic)).toEqual([
+      'e2e',
       'theming',
       'codegen',
       'i18n',

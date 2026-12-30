@@ -96,7 +96,10 @@ jobs:
 
       # Browser-mode component tests need the engines on disk, and the headless
       # shell is a download separate from `chromium`.
-      - run: npx playwright install --with-deps chromium chromium-headless-shell
+      # `@latest` rather than this repository's own Playwright: the workspaces
+      # generated below resolve the newest one, and each release looks for the
+      # browser build it shipped with.
+      - run: npx --yes playwright@latest install --with-deps chromium chromium-headless-shell
 
       # --deprecations is passed here and nowhere else. The per-PR workflow runs
       # this same row without it, deliberately: a deprecation is published on the
