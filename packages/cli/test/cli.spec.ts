@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -199,21 +200,151 @@ describe('clean-dist', () => {
 });
 
 describe('codegen', () => {
-  it('skips, and says how to configure it, when the spec is not set and that is allowed', () => {
-    const optional = run(['codegen', '--optional']);
-    expect(optional.status).toBe(0);
-    expect(optional.stdout).toContain('codegen: skipped — OPENAPI_SPEC is not set');
+  const generated = 'projects/shop/web/src/api/generated';
 
-    // Asked for directly, the same thing is an error.
-    const asked = run(['codegen', '--spec-env', 'API_SPEC']);
-    expect(asked.status).toBe(1);
-    expect(asked.stderr).toContain('API_SPEC is not set');
+  /** A workspace with two apps, and an `npx` that logs what it was told to run. */
+  beforeEach(() => {
+    write(
+      'angular.json',
+      JSON.stringify({
+        projects: {
+          shop: { root: 'projects/shop/web' },
+          'back-office': { root: 'projects/back-office/web' },
+        },
+      }),
+    );
+    write(
+      'bin/npx',
+      `#!/bin/sh\necho "$*" >> "${join(root, 'npx.log')}"\nexit \${ORVAL_EXIT:-0}\n`,
+    );
+    chmodSync(join(root, 'bin/npx'), 0o755);
+    write('api/openapi.yaml', 'openapi: 3.0.3');
   });
 
-  it('names a spec path that does not exist rather than letting orval fail on it', () => {
-    const missing = run(['codegen'], { env: { OPENAPI_SPEC: 'api/openapi.yaml' } });
+  const configure = (api: string): void => write('api.config.ts', `export const API = ${api};\n`);
+  const generate = (args: string[] = [], env: Record<string, string> = {}) =>
+    run(['codegen', ...args], {
+      env: { PATH: `${join(root, 'bin')}:${process.env['PATH'] ?? ''}`, ...env },
+    });
+  const ran = (): string[] =>
+    existsSync(join(root, 'npx.log'))
+      ? readFileSync(join(root, 'npx.log'), 'utf8').split('\n').filter(Boolean)
+      : [];
+  /** The document orval was given for `app`, from the config written for it. */
+  const specOf = (app: string): string => {
+    const path = `node_modules/.cache/angular-capacitor-workspace/orval-${app}.mjs`;
+    const config = readFileSync(join(root, path), 'utf8');
+    return JSON.parse(config.replace(/^export default /, '').replace(/;\n$/, ''))[app].input.target;
+  };
+
+  it("generates each app's client from its own document, through the package", () => {
+    configure(
+      "{ shop: { spec: 'api/openapi.yaml' }, 'back-office': { spec: 'https://api.example/v1.json' } }",
+    );
+    expect(generate().status).toBe(0);
+    expect(ran()).toHaveLength(2);
+    expect(specOf('shop')).toBe(join(root, 'api/openapi.yaml'));
+    expect(specOf('back-office')).toBe('https://api.example/v1.json');
+
+    const client = readFileSync(join(root, generated, 'api-client.ts'), 'utf8');
+    expect(client).toContain("from '@angular-capacitor-workspace/api'");
+    expect(client).toContain('createApiClient(environment.api)');
+    expect(client).toContain("from '../../environments/environment'");
+  });
+
+  it('takes the document from the environment over the config, one app over all', () => {
+    write('other.yaml', '');
+    write('office.yaml', '');
+    configure("{ shop: { spec: 'api/openapi.yaml' }, 'back-office': { spec: '' } }");
+    const env = { OPENAPI_SPEC: 'other.yaml', OPENAPI_SPEC_BACK_OFFICE: 'office.yaml' };
+    expect(generate([], env).status).toBe(0);
+    expect(specOf('shop')).toBe(join(root, 'other.yaml'));
+    expect(specOf('back-office')).toBe(join(root, 'office.yaml'));
+
+    expect(generate(['--spec-env', 'API_SPEC'], { API_SPEC: 'office.yaml' }).status).toBe(0);
+    expect(specOf('shop')).toBe(join(root, 'office.yaml'));
+  });
+
+  it('skips an app with no document, and generates the rest', () => {
+    // A site beside the app, say: the schematic lists every one, and not every
+    // one talks to an API.
+    configure("{ shop: { spec: '' }, 'back-office': { spec: 'api/openapi.yaml' } }");
+    const some = generate();
+    expect(some.status).toBe(0);
+    expect(some.stdout).toContain('codegen: skipped shop');
+    expect(ran()).toHaveLength(1);
+  });
+
+  it('skips when no app has a document and that is allowed, and otherwise says what to set', () => {
+    configure("{ shop: { spec: '' }, 'back-office': { spec: '' } }");
+    const optional = generate(['--optional']);
+    expect(optional.status).toBe(0);
+    expect(optional.stdout).toContain('codegen: skipped — no app has an OpenAPI document');
+
+    const asked = generate();
+    expect(asked.status).toBe(1);
+    expect(asked.stderr).toContain("Set an app's `spec` in api.config.ts");
+    expect(ran()).toEqual([]);
+  });
+
+  it('names a path that does not exist rather than letting orval fail on it', () => {
+    configure("{ shop: { spec: 'api/gone.yaml' } }");
+    const missing = generate();
     expect(missing.status).toBe(1);
-    expect(missing.stderr).toContain('points at "api/openapi.yaml", which does not exist');
+    expect(missing.stderr).toContain('points at "api/gone.yaml", which does not exist');
+    expect(generate(['--optional']).status).toBe(0);
+    expect(ran()).toEqual([]);
+  });
+
+  it('keeps the client it has when a URL cannot be read during a build', () => {
+    configure("{ shop: { spec: 'https://api.example/v1.json' } }");
+    // Nothing generated yet: a build would only fail later, on the import.
+    expect(generate(['--optional'], { ORVAL_EXIT: '1' }).status).toBe(1);
+
+    write(`${generated}/index.ts`, 'export {};');
+    const offline = generate(['--optional'], { ORVAL_EXIT: '1' });
+    expect(offline.status).toBe(0);
+    expect(offline.stderr).toContain('shop keeps the API client it has');
+    expect(generate([], { ORVAL_EXIT: '1' }).status).toBe(1);
+
+    // A document on disk that orval refuses is wrong, not unreachable.
+    configure("{ shop: { spec: 'api/openapi.yaml' } }");
+    expect(generate(['--optional'], { ORVAL_EXIT: '1' }).status).toBe(1);
+  });
+
+  it('says what is wrong with a config it cannot use', () => {
+    configure("{ shop: 'api/openapi.yaml' }");
+    expect(generate().stderr).toContain("API['shop'] in api.config.ts must be { spec: '…' }");
+    configure("{ shopp: { spec: 'api/openapi.yaml' } }");
+    const unknown = generate();
+    expect(unknown.status).toBe(1);
+    expect(unknown.stderr).toContain('names "shopp", which is not in this workspace');
+    expect(unknown.stderr).toContain('Projects: shop, back-office.');
+  });
+
+  it('runs the orval.config.ts of an earlier release as it did, beside the config', () => {
+    write('orval.config.ts', '');
+    const unset = generate(['--optional']);
+    expect(unset.status).toBe(0);
+    expect(unset.stdout).toContain('codegen: skipped — OPENAPI_SPEC is not set');
+    expect(generate().status).toBe(1);
+    expect(generate([], { OPENAPI_SPEC: 'api/gone.yaml' }).stderr).toContain(
+      'OPENAPI_SPEC points at "api/gone.yaml", which does not exist',
+    );
+
+    configure("{ shop: { spec: 'api/openapi.yaml' } }");
+    expect(generate([], { OPENAPI_SPEC: 'api/openapi.yaml' }).status).toBe(0);
+    expect(ran()).toEqual([
+      expect.stringContaining('orval-shop.mjs'),
+      'orval --config orval.config.ts',
+    ]);
+  });
+
+  it('says how to get a config when there is none', () => {
+    expect(generate(['--optional']).status).toBe(0);
+    const asked = generate();
+    expect(asked.status).toBe(1);
+    expect(asked.stderr).toContain('ng generate @angular-capacitor-workspace/cli:codegen');
   });
 });
 

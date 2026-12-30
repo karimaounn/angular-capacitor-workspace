@@ -73,7 +73,7 @@ ng generate @angular-capacitor-workspace/cli:packages cdk
 | `e2e`       | a Playwright suite in every app and site: a boot check and an AXE audit of every reachable page, on settings the workspace shares          |
 | `theming`   | `ThemeService`, a colour-scheme, contrast and palette toggle in every app's header, applied before the first paint                         |
 | `mobile`    | a Capacitor sibling registered as its own npm workspace member                                                                             |
-| `codegen`   | orval config, a per-app client seam, and `pre*` hooks on every build entry point                                                           |
+| `codegen`   | an API client per app from its OpenAPI document, kept current by every build entry point                                                   |
 | `i18n`      | runtime translation in the design system, catalogs per app, one prerendered build per locale per site                                      |
 | `auth`      | sign-in screens, a session, route guards and an HTTP interceptor in every app, with Amazon Cognito                                         |
 | `packages`  | curated packages — the CDK, Angular Aria, a service worker — at ranges resolved against the Angular line                                   |
@@ -102,8 +102,8 @@ and never by finding a line
 of a template it expects to be there. A shell you have rewritten without a
 `<header>` gets no controls dropped into it.
 
-Translation, theme switching and sign-in run in your apps, and that code is a
-package, not a copy: [`@angular-capacitor-workspace/i18n`](../i18n/README.md),
+Translation, theme switching, sign-in and the API client run in your apps, and
+that code is a package, not a copy: [`@angular-capacitor-workspace/i18n`](../i18n/README.md),
 [`@angular-capacitor-workspace/theming`](../theming/README.md) and
 [`@angular-capacitor-workspace/auth`](../auth/README.md), released with this one
 at the same version. The plugin installs it and writes the three kinds of file
@@ -118,12 +118,16 @@ a workspace keeps:
 - what you restyle — the language picker, the theme toggle, the showcases, the
   sign-in screens — which is yours.
 
+`codegen` needs neither a design system nor a binding: its config is
+`api.config.ts` at the root, and what the generated client sends its requests
+through is [`@angular-capacitor-workspace/api`](../api/README.md).
+
 The `e2e` plugin works the same way, for code that runs beside your apps rather
 than in them: [`@angular-capacitor-workspace/playwright`](../playwright/README.md)
 is a dev dependency, `playwright.base.ts` at the root holds your settings, and
 the specs are yours.
 
-So `npm update` changes how translation, theming and sign-in work in every
+So `npm update` changes how translation, theming, sign-in and API requests work in every
 workspace that has them, and nothing generated needs editing to configure them.
 
 ### End-to-end tests
@@ -479,29 +483,43 @@ upload order and caching.
 
 ```bash
 ng generate @angular-capacitor-workspace/cli:codegen   # every application, or --apps shop
-OPENAPI_SPEC=../api/openapi.yaml npm run codegen
-OPENAPI_SPEC=https://api.example.com/openapi.json npm run codegen
 ```
 
-The spec location comes from `OPENAPI_SPEC` (renamed with `--spec-env-var`)
-rather than a committed copy, so the client tracks the API rather than a
-snapshot of it. For each app, orval writes an Angular client to
-`projects/<app>/web/src/api/generated/`, which is gitignored.
+It writes one file, `api.config.ts` at the workspace root. Say there where each
+app's OpenAPI document is, as a path or a URL:
 
-Every generated request goes through `projects/<app>/web/src/api/api-client.ts`.
-That file is yours, and regeneration never touches it: headers and error
-mapping go there. The base URL is `api.baseUrl` in the app's environments (it
+```ts
+export const API = {
+  shop: { spec: "../api/openapi.yaml" },
+  admin: { spec: "https://api.example.com/openapi.json" },
+};
+```
+
+Build, serve and test then generate a typed Angular client from it first, and
+`npm run codegen` does so on its own. The client goes to
+`projects/<app>/web/src/api/generated/`, which is gitignored. How orval is
+configured is the `codegen` command's business, so an update of this package
+updates it.
+
+Requests go through [`@angular-capacitor-workspace/api`](../api/README.md),
+installed rather than copied: to `api.baseUrl` in the app's environments (it
 starts as `/api`; see [Environments](#environments)), which sign-in reads too,
-so it is set once for both.
+with retries for reads, a time limit, and one `ApiError` for every failure.
 
-Build, serve and test scripts run codegen first. When `OPENAPI_SPEC` is unset
-they skip it with a message rather than failing, so a fresh clone without
-access to the spec still starts.
+For a document that is somewhere else on one machine, or in CI, `OPENAPI_SPEC`
+(renamed with `--spec-env-var`) takes the place of every `spec`, and
+`OPENAPI_SPEC_<APP>` of one app's: `OPENAPI_SPEC_BACK_OFFICE` for `back-office`.
+
+An app with no document yet is skipped with a message rather than failing the
+build. When a document at a URL cannot be fetched, a build goes on with the
+client the last run generated, and says so.
 
 To give an app generated later its own client, run the schematic again with
-`--apps <app>`. It adds that app's entry to `orval.config.ts` and its
-`api-client.ts`, and leaves the existing entries, any edits to the config and
-every other app's `api-client.ts` as they are.
+`--apps <app>`.
+
+Workspaces from 22.14 and earlier have an `orval.config.ts` and an
+`api-client.ts` per app instead, and those keep working. To switch, delete them
+and run the schematic.
 
 ### Curated packages
 
@@ -574,7 +592,7 @@ copy someone has to keep in step:
 
 What a workspace tunes is in files it owns: the pairings and palettes the
 contrast check holds to WCAG are the design system's `src/config/contrast.ts`
-and `palettes.ts`, and orval's configuration is `orval.config.ts`.
+and `palettes.ts`, and each app's OpenAPI document is named in `api.config.ts`.
 
 ### `audit`
 

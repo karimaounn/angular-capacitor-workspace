@@ -105,10 +105,10 @@ ng generate @angular-capacitor-workspace/cli:packages cdk
 End-to-end tests, theming, translation, sign-in and the curated packages are
 plugins: they extend every project already there and every one generated after
 them, so a workspace grown one `ng generate` at a time matches one generated in a single run. The
-code translation, theming and sign-in run in your apps is installed, not
-copied — `@angular-capacitor-workspace/i18n`, `/theming` and `/auth` — so
-`npm update` reaches it,
-and what you configure is in the design system's `src/config/`. Codegen reads the OpenAPI document from `OPENAPI_SPEC`; see
+code translation, theming, sign-in and codegen run in your apps is installed, not
+copied — `@angular-capacitor-workspace/i18n`, `/theming`, `/auth` and, for the API
+client, `/api` — so `npm update` reaches it,
+and what you configure is in the design system's `src/config/`. Codegen reads where each app's OpenAPI document is from `api.config.ts`; see
 [API client](packages/cli/README.md#api-client). To bring
 an existing Angular workspace under the policy, run
 `ng add @angular-capacitor-workspace/cli`.
@@ -226,6 +226,8 @@ packages/
                                      generated npm scripts run
   create/                            @angular-capacitor-workspace/create
     src/                             argv, prompts, bootstrap
+  api/                               @angular-capacitor-workspace/api: what a
+                                     generated API client sends requests through
   auth/                              @angular-capacitor-workspace/auth: the
                                      sign-in runtime, provider-neutral in src/,
                                      the Cognito backend in cognito/
@@ -322,7 +324,7 @@ verified against the live registry on Angular 22.1.8 / npm 11.16:
 | 3 — `ui` library               | `build:libs`, `check:contrast` (22 pairings × 2 modes) and `test:storybook` pass               |
 | 4 — `mobile`                   | `sync:shop:android` builds and syncs the real bundle into `android/app/src/main/assets/public` |
 | 5 — `marketing`                | `ng build` emits prerendered HTML and no server bundle                                         |
-| 6 — `codegen`                  | the client generated from `e2e/fixtures/sample-openapi.yaml` compiles                          |
+| 6 — `codegen`                  | the client generated from `e2e/fixtures/sample-openapi.yaml` compiles, and its requests work   |
 | 7 — `doctor` / `audit` / sweep | an aged workspace reports three drifts; `--fix` applies them and re-runs clean                 |
 
 Two caveats worth stating plainly:

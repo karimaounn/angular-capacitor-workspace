@@ -40,6 +40,7 @@ export const OWN_PACKAGE = '@angular-capacitor-workspace/cli';
  * generator's own version.
  */
 export const RUNTIME_PACKAGES = {
+  api: '@angular-capacitor-workspace/api',
   auth: '@angular-capacitor-workspace/auth',
   i18n: '@angular-capacitor-workspace/i18n',
   playwright: '@angular-capacitor-workspace/playwright',

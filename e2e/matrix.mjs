@@ -23,7 +23,15 @@
  * a morning they touched nothing. See e2e/deprecations.mjs.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -257,12 +265,11 @@ function runCheck(check, cwd) {
       // Type-checks each suite's specs, then runs them against the dev servers.
       return run('npm', ['run', 'e2e'], cwd);
     case 'codegen':
-      // Generates a client from the fixture spec, then type-checks it as part
-      // of the `build` step that follows. Milestone 6 is only done when the
-      // generated code *compiles*, which running orval alone does not show.
-      return run('npm', ['run', 'codegen'], cwd, () => assertClientGenerated(cwd), {
-        OPENAPI_SPEC: join(repoRoot, 'e2e/fixtures/sample-openapi.yaml'),
-      });
+      // Generates a client from the fixture spec, set where a workspace sets
+      // it, so the steps after this regenerate it through their hooks. `build`
+      // and `test` then compile it and run it: orval succeeding shows neither.
+      useSampleApi(cwd);
+      return run('npm', ['run', 'codegen'], cwd, () => assertClientGenerated(cwd));
     case 'ports': {
       const problem = assertDistinctPorts(cwd);
       return { status: problem ? 1 : 0, output: problem ?? '', assertion: problem };
@@ -301,10 +308,26 @@ function assertPrerendered(cwd) {
   return undefined;
 }
 
+/** Points `shop` at the fixture spec, and gives it a spec that uses the client. */
+function useSampleApi(cwd) {
+  const config = join(cwd, 'api.config.ts');
+  const source = readFileSync(config, 'utf8');
+  const spec = JSON.stringify(join(repoRoot, 'e2e/fixtures/sample-openapi.yaml'));
+  const next = source.replace("shop: { spec: '' }", () => `shop: { spec: ${spec} }`);
+  if (next === source) {
+    throw new Error(`api.config.ts has no empty spec for shop:\n${source}`);
+  }
+  writeFileSync(config, next);
+  mkdirSync(join(cwd, 'projects/shop/web/src/api'), { recursive: true });
+  copyFileSync(
+    join(repoRoot, 'e2e/fixtures/api-client.spec.ts'),
+    join(cwd, 'projects/shop/web/src/api/api-client.spec.ts'),
+  );
+}
+
 /** orval must have written a client the build can then compile. */
 function assertClientGenerated(cwd) {
-  const generated = join(cwd, 'projects/shop/web/src/api/generated');
-  if (!existsSync(generated)) {
+  if (!existsSync(join(cwd, 'projects/shop/web/src/api/generated/index.ts'))) {
     return 'codegen reported success but wrote no client';
   }
   return undefined;

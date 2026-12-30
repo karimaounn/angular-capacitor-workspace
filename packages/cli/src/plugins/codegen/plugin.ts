@@ -1,3 +1,4 @@
+import { RUNTIME_PACKAGES, runtimeSpec } from '../../utils/own-package';
 import type { WorkspacePlugin } from '../types';
 
 /**
@@ -10,7 +11,12 @@ import type { WorkspacePlugin } from '../types';
 export const codegenPlugin: WorkspacePlugin = {
   id: 'codegen',
   requested: (options) =>
-    options.codegen ? { apps: (options.apps ?? []).map((app) => app.name) } : undefined,
+    options.codegen
+      ? {
+          apps: (options.apps ?? []).map((app) => app.name),
+          ...runtimeSpec(options, RUNTIME_PACKAGES.api),
+        }
+      : undefined,
   features: (options) => (options.codegen ? ['codegen'] : []),
   // The orval entry is safe evidence here: no policy rule scoped to `codegen`
   // decides whether orval itself stays.

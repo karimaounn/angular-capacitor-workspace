@@ -8,6 +8,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`@angular-capacitor-workspace/api`, a package with the code behind the
+  generated API client.** Each app used to get an `api-client.ts` to maintain,
+  which sent the request and nothing more, so every app wrote the rest itself.
+  The package sends requests to `api.baseUrl` in the app's environment, tries a
+  read again twice when the API is briefly unreachable, gives up on one with no
+  response within 60 seconds (`timeout` and `retries` beside `baseUrl` change
+  both), and fails with an `ApiError`: an `HttpErrorResponse` with a `code` to
+  branch on, and the API's own explanation in `detail`. A request that changes
+  something is never sent twice, and uploads and binary downloads have no time
+  limit.
+
+- **Each app can have its own OpenAPI document.** `OPENAPI_SPEC` held one for
+  the whole workspace, so two apps with different APIs meant editing orval's
+  configuration by hand. It is `spec` in `api.config.ts` now, per app.
+  `OPENAPI_SPEC` still overrides it, for every app, and `OPENAPI_SPEC_<APP>` for
+  one.
+
+### Changed
+
+- **The `codegen` schematic writes one settings file, `api.config.ts`, in place
+  of `orval.config.ts` and an `api-client.ts` in every app.** It says where each
+  app's OpenAPI document is, and is committed, so a fresh clone generates its
+  client without setting a variable first. The installed `codegen` command
+  configures orval, so an update of the package reaches it. When a document at
+  a URL cannot be fetched, a build now goes on with the client it generated
+  last, and says so.
+
+  Existing workspaces are left as they are, and keep working. To adopt all of
+  this, delete `orval.config.ts` and each app's `src/api/api-client.ts`, run
+  `ng generate @angular-capacitor-workspace/cli:codegen`, then `npm install`,
+  and set each `spec` in `api.config.ts`. A base URL set in `api-client.ts` goes
+  in the app's environment, and headers in an HTTP interceptor. A workspace from
+  22.5 or earlier also removes its `codegen` and `codegen:optional` scripts
+  first, so the schematic writes the new ones. The generated services and their
+  imports do not change, and code that handles an `HttpErrorResponse` goes on
+  working.
+
 ## [22.14.0] — 2026-12-30
 
 ### Added

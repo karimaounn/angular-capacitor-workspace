@@ -6,14 +6,17 @@
   "properties": {
     "apps": {
       "type": "array",
-      "description": "Applications to generate a client for.",
+      "description": "Applications to generate a client for. Defaults to every one.",
       "items": { "type": "string" },
       "default": []
     },
     "specEnvVar": {
       "type": "string",
-      "description": "Environment variable holding the OpenAPI spec location.",
-      "default": "OPENAPI_SPEC"
+      "description": "Environment variable that overrides, on one machine or in CI, where api.config.ts says the OpenAPI document is. Defaults to OPENAPI_SPEC, or to the one the workspace already uses."
+    },
+    "runtimeSpec": {
+      "type": "string",
+      "description": "What to install @angular-capacitor-workspace/api from instead of the range this release depends on, such as a file: path to a local build. Used by the integration matrix before a release is published."
     }
   },
   "additionalProperties": false

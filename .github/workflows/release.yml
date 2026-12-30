@@ -19,7 +19,7 @@ permissions:
 
 # Every package names this repository, `release.yml` and the `npm` environment
 # as a trusted publisher on npmjs.com — `@angular-capacitor-workspace/cli`,
-# `/create`, and the runtime packages `/auth`, `/i18n`, `/playwright` and
+# `/create`, and the runtime packages `/api`, `/auth`, `/i18n`, `/playwright` and
 # `/theming`. That configuration and this file are one mechanism in two places:
 # a rename on either side, or a new package nobody configured, is a failed
 # publish.
@@ -61,9 +61,9 @@ jobs:
     name: Publish to npm
     needs: [guard, verify]
     runs-on: ubuntu-latest
-    # Room for each of the six packages to wait out the registry's slowest day
+    # Room for each of the seven packages to wait out the registry's slowest day
     # (ten minutes each, below), plus the build.
-    timeout-minutes: 70
+    timeout-minutes: 80
     # Holds the run for a manual approval once a required reviewer is added to
     # the `npm` environment in the repository settings. With no rules on it,
     # the job runs straight through.
@@ -131,6 +131,7 @@ jobs:
           # resolves something that does not exist to seconds, and on the side
           # that fails loudly.
           for entry in \
+            @angular-capacitor-workspace/api=./packages/api/dist \
             @angular-capacitor-workspace/auth=./packages/auth/dist \
             @angular-capacitor-workspace/i18n=./packages/i18n/dist \
             @angular-capacitor-workspace/playwright=./packages/playwright \

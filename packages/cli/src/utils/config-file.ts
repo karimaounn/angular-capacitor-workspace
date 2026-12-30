@@ -53,7 +53,7 @@ export class ConfigError extends Error {}
  * The index of the bracket that closes the one at `start`, skipping strings and
  * comments, or -1.
  */
-function closingBracket(source: string, start: number): number {
+export function closingBracket(source: string, start: number): number {
   const stack: string[] = [];
   const pairs: Record<string, string> = { '{': '}', '[': ']', '(': ')' };
   for (let index = start; index < source.length; index++) {

@@ -22,10 +22,10 @@ const manifest = readManifest('package.json');
 const createManifest = readManifest('..', 'create', 'package.json');
 
 /** The runtime packages the plugins install, by directory. */
-const RUNTIME = ['auth', 'i18n', 'playwright', 'theming'] as const;
+const RUNTIME = ['api', 'auth', 'i18n', 'playwright', 'theming'] as const;
 
 /** The ones that are Angular libraries. The rest run in Node, beside an app. */
-const ANGULAR_RUNTIME = ['auth', 'i18n', 'theming'] as const;
+const ANGULAR_RUNTIME = ['api', 'auth', 'i18n', 'theming'] as const;
 
 /**
  * The package's major is the Angular major it generates for: 22.x generates

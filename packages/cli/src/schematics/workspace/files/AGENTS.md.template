@@ -83,7 +83,8 @@ the hook rather than `npm run build:libs`: the root `npm run build` and
   installed `@angular-capacitor-workspace/cli`, so updating the package
   updates them. Never replace one with a copy in this repository: a copy stops
   getting fixes. What they check is configured in files this workspace owns,
-  such as the design system's `contrast.config.mjs`.
+  such as the design system's `src/config/contrast.ts` and the root
+  `api.config.ts`.
 - A project's script runs in the project's directory. Reach a root script with
   `--prefix` back to the root (`npm run build:libs --prefix ../../..`) and a
   root file by its relative path.

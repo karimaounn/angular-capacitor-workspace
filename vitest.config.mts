@@ -31,6 +31,7 @@ export default defineConfig({
           // tested with TestBed in a DOM, compiled just in time.
           name: 'angular',
           include: [
+            'packages/api/test/**/*.spec.ts',
             'packages/auth/test/**/*.spec.ts',
             'packages/i18n/test/**/*.spec.ts',
             'packages/theming/test/**/*.spec.ts',

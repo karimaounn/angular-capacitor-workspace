@@ -1,0 +1,17 @@
+/**
+ * Where each app's API is described: its OpenAPI document, as a path from this
+ * directory or a URL.
+ *
+ *     shop: { spec: '../api/openapi.yaml' },
+ *     admin: { spec: 'https://api.example.com/openapi.json' },
+ *
+ * `npm run codegen` generates a typed Angular client from it, in the app's
+ * `src/api/generated/`, and so does every build, serve and test. An app whose
+ * `spec` is empty is skipped. `<%= specEnvVar %>` in the environment takes the
+ * place of every `spec`, and `<%= specEnvVar %>_<APP>` of one app's, for a
+ * document that is somewhere else on one machine or in CI.
+ *
+ * Yours to edit. Keep it to plain values: the generator reads it.
+ */
+export const API = {
+};

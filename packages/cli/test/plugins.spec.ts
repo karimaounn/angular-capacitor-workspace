@@ -125,9 +125,6 @@ describe('the plugin registry', () => {
 
     it('gives the API client and sign-in one API address', () => {
       const app = '/projects/shop/web/src';
-      expect(tree.readContent(`${app}/api/api-client.ts`)).toContain(
-        '`${environment.api.baseUrl}${request.url}`',
-      );
       expect(tree.readContent(`${app}/app/app.config.ts`)).toContain(
         'provideAuthentication(environment)',
       );
