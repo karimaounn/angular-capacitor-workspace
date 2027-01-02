@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [22.15.1] — 2027-01-02
+
 ### Fixed
 
 - **`js-yaml` is overridden to `^4.3.3` beneath `orval`, in workspaces with
@@ -1345,7 +1347,8 @@ that user a usable message.
 
 Initial release.
 
-[unreleased]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.15.0...HEAD
+[unreleased]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.15.1...HEAD
+[22.15.1]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.15.0...v22.15.1
 [22.15.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.14.0...v22.15.0
 [22.14.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.13.0...v22.14.0
 [22.13.0]: https://github.com/karimaounn/angular-capacitor-workspace/compare/v22.12.0...v22.13.0
