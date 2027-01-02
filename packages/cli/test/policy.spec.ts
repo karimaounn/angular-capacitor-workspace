@@ -435,6 +435,16 @@ describe('the shipped policy', () => {
     expect(POLICY.retired.filter((entry) => '@scalar/json-magic' in entry.spec)).toEqual([]);
   });
 
+  it('pins js-yaml past 4.3.2 under orval, where codegen brings it', () => {
+    // orval pins js-yaml at exactly 4.3.2, under an advisory fixed in 4.3.3
+    // (verified 2027-01-02).
+    const codegen = ctx({ features: new Set(['codegen']) });
+    expect(applyPolicy({}, codegen, POLICY).manifest.overrides?.['orval']).toEqual({
+      'js-yaml': '^4.3.3',
+    });
+    expect(applyPolicy({}, ctx(), POLICY).manifest.overrides?.['orval']).toBeUndefined();
+  });
+
   it('prunes the devkit packages when Storybook is off', () => {
     const { manifest } = applyPolicy(
       { devDependencies: { '@angular-devkit/build-angular': '^22.1.8' } },

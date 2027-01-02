@@ -328,7 +328,10 @@ describe('diagnose — the shipped policy', () => {
         }),
       );
       applyFix(diagnose(cwd, SHIPPED));
-      expect(readManifest()['overrides']).toEqual({ '@scalar/json-magic': { undici: '^7.30.1' } });
+      expect(readManifest()['overrides']).toEqual({
+        '@scalar/json-magic': { undici: '^7.30.1' },
+        orval: { 'js-yaml': '^4.3.3' },
+      });
     }
   });
 

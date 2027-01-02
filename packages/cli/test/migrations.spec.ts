@@ -355,8 +355,9 @@ describe('dependency-policy', () => {
 
   /**
    * A codegen workspace, whose orval brings in @scalar/json-magic and with it
-   * the shipped policy's undici override. The manifest goes in the tree, where
-   * the migration edits it, and on disk, where the policy reads the lockfile.
+   * the shipped policy's undici override, beside orval's own for js-yaml. The
+   * manifest goes in the tree, where the migration edits it, and on disk, where
+   * the policy reads the lockfile.
    */
   function workspace(overrides?: Record<string, unknown>): HostTree {
     const manifest = `${JSON.stringify(
@@ -400,6 +401,7 @@ describe('dependency-policy', () => {
       const { manifest, warnings } = await migrate(workspace(shape));
       expect(JSON.parse(manifest).overrides).toEqual({
         '@scalar/json-magic': { undici: '^7.30.1' },
+        orval: { 'js-yaml': '^4.3.3' },
       });
       expect(installs()).toHaveLength(1);
       expect(installs()[0]?.options).not.toMatchObject({ allowScripts: false });

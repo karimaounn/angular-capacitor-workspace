@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`js-yaml` is overridden to `^4.3.3` beneath `orval`, in workspaces with
+  `--codegen`.** A high advisory landed against js-yaml below 4.3.3 on
+  2026-12-30: a crafted YAML document exhausts the heap and kills the process
+  (GHSA-2xrw-5p2q-h55j). orval pins `4.3.2` exactly, in its latest release too,
+  so `npm update` cannot move it, and generating a workspace with `--codegen`
+  failed the audit. orval reads only the workspace's own OpenAPI document with
+  it, at development time. `ng update` or `doctor --fix` writes the override
+  into existing workspaces.
+
 ## [22.15.0] — 2026-12-30
 
 ### Added

@@ -16,7 +16,7 @@ import { VERSIONS } from './versions';
  * unverified remedy is indistinguishable from a superstition six months later.
  */
 export const POLICY: Policy = {
-  reviewed: '2026-12-17',
+  reviewed: '2027-01-02',
 
   /**
    * Tier 1 — never installed.
@@ -252,6 +252,26 @@ export const POLICY: Policy = {
         'matter, one retired entry per shape it has had, as 22.10.0 did.',
       // Where orval is. It never reaches a workspace without codegen, and the
       // guard is what keeps the pin from being written where it has no parent.
+      onlyWhen: ['codegen'],
+    },
+    {
+      spec: { orval: { 'js-yaml': '^4.3.3' } },
+      advisories: ['GHSA-2xrw-5p2q-h55j'],
+      reason:
+        'orval -> js-yaml. A YAML document whose mapping keys repeat an alias ' +
+        'exhausts the heap and kills the process, high, against js-yaml 3.x ' +
+        'below 3.15.3 and 4.x below 4.3.3 (published 2026-12-30). orval pins ' +
+        'js-yaml at exactly 4.3.2, its latest release (8.57.0) included, so ' +
+        '`npm update` cannot move it and there is no upstream release to take. ' +
+        "orval parses the workspace's own OpenAPI document with it at " +
+        'development time; nothing reaches production output. Verified ' +
+        '2027-01-02: lockfiles of orval 8.34.0, 8.45.0 and 8.57.0 each report ' +
+        'the advisory, and with this entry each resolves js-yaml 4.4.1 and ' +
+        'audits clean, a lockfile that already held 4.3.2 included. orval ' +
+        '8.57.0 generates an Angular client from a YAML document under it. ' +
+        'Retire it once orval versions that pin js-yaml below 4.3.3 are old ' +
+        'enough not to matter.',
+      // Where orval is, as for undici above.
       onlyWhen: ['codegen'],
     },
   ],
